@@ -56,9 +56,9 @@ function submitRank(sc){
 }
 loadRank();S.name=customName()||randName();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRank();}});
-function nameBox(){const r=[...Array(5)].map(()=>Math.floor(Math.random()*10)).join('');return '아이언맨 '+r;}
+function nameBox(){const r=[...Array(5)].map(()=>Math.floor(Math.random()*10)).join('');return '지구-'+r+' 아이언맨';}
 // 이름은 '아이언맨 12345' — 시작할 때마다 새 난수(지구 넘버)로 갱신. 직접 정하면 그 이름 유지.
-function randName(){let n='아이언맨 ';for(let i=0;i<5;i++)n+=Math.floor(Math.random()*10);return n;}
+function randName(){let n='지구-';for(let i=0;i<5;i++)n+=Math.floor(Math.random()*10);return n+' 아이언맨';}
 function customName(){try{return localStorage.getItem('sky1945_custom')||'';}catch(e){return '';}}
 function rollName(force){
   const c=customName();
@@ -857,8 +857,8 @@ function drawCtl(){
   // 글자
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle=full?'#ffe066':'rgba(234,246,255,.8)';
-  ctx.font=`${Math.max(11,16*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-  ctx.fillText(full?'필살':'필살',s.x,s.y-8*HI);
+  ctx.font=`${Math.max(9,13*HI)}px 'Pretendard','Press Start 2P',sans-serif`;
+  ctx.fillText('아이언 군단',s.x,s.y-8*HI);
   ctx.font=`${Math.max(9,12*HI)}px 'Press Start 2P',monospace`;
   ctx.fillStyle=full?'#fff6c9':'rgba(125,249,255,.75)';
   ctx.fillText(full?'GO!':Math.floor(P.sp)+'%',s.x,s.y+16*HI);
@@ -1559,7 +1559,7 @@ function drawUI(){
     ctx.fillText(S.mode==='over'?'화면을 눌러 다시':'화면을 눌러 시작',W/2,L.startY);
     ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
     ctx.fillText((S.lefty?'왼쪽':'오른쪽')+' 화면을 끌어서 조종 · 총알은 자동',W/2,L.h1);
-    ctx.fillText('필살·팰콘·스파이더는 게이지가 차면, 인커전 발생은 두 번!',W/2,L.h2);
+    ctx.fillText('아이언 군단·팰콘·스파이더는 게이지가 차면, 인커전 발생은 두 번!',W/2,L.h2);
     ctx.fillText('황금 아이템으로 레이저 최대 10단계!',W/2,L.h3);
   }
 }
