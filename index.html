@@ -1542,7 +1542,7 @@ function drawUI(){
     rrect(o.x,o.y,o.w,o.h,o.h/2);ctx.stroke();
     const half=o.w/2;
     ctx.fillStyle='rgba(125,249,255,.22)';
-    if(S.lefty){ctx.beginPath();ctx.arc(o.y+o.h/2,o.y+o.h/2,o.h/2-3*HI,0,6.28);ctx.fill();}
+    if(S.lefty){ctx.beginPath();ctx.arc(o.x+o.h/2,o.y+o.h/2,o.h/2-3*HI,0,6.28);ctx.fill();}
     else {ctx.beginPath();ctx.arc(o.x+o.w-o.h/2,o.y+o.h/2,o.h/2-3*HI,0,6.28);ctx.fill();}
     ctx.font=`${Math.max(8,12*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
     ctx.fillStyle=S.lefty?'#7df9ff':'rgba(200,230,240,.45)';ctx.fillText('왼손',o.x+half/2,o.y+o.h/2);
