@@ -859,7 +859,7 @@ function step(){
   if(P.big>0)P.big--;
   // 게이지 자연 충전
   if(P.sp<100)P.sp=Math.min(100,P.sp+0.04);
-  if(P.sp2<100)P.sp2=Math.min(100,P.sp2+0.075);
+  if(P.sp2<100)P.sp2=Math.min(100,P.sp2+0.16);
   // 발사(자동)
   if(P.cool>0)P.cool--;
   if(P.cool<=0){P.cool=Math.max(4,9-Math.ceil(P.lv/2));
