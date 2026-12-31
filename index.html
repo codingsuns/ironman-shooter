@@ -1163,7 +1163,7 @@ function step(){
     }
     if(S.beamEnd&&beamXs().some(bx=>Math.abs(f.x-bx)<f.w/2+36*HI)){S.score+=f.pts;boom(f.x,f.y,12,'#7df9ff','#ffffff');return false;}
     if(f.y>H+60)return false;
-    for(const b of pB){if(Math.abs(b.x-f.x)<f.w/2&&Math.abs(b.y-f.y)<f.h/2){f.hp-=b.dmg||1;b.y=-999;boom(f.x,f.y,4,'#ffd166','#ff5470');if(f.hp<=0){S.score+=f.pts;boom(f.x,f.y,18,'#ffd166','#ff5470');S.shake=6*HI;P.sp=Math.min(100,P.sp+5);P.sp2=Math.min(100,P.sp2+3);P.sp4=Math.min(100,P.sp4+0.9);if(P.lv<10&&Math.random()<0.055)items.push({x:f.x,y:f.y,t:0});return false;}break;}}
+    for(const b of pB){if(Math.abs(b.x-f.x)<f.w/2&&Math.abs(b.y-f.y)<f.h/2){f.hp-=b.dmg||1;b.y=-999;boom(f.x,f.y,4,'#ffd166','#ff5470');if(f.hp<=0){S.score+=f.pts;boom(f.x,f.y,18,'#ffd166','#ff5470');S.shake=6*HI;P.sp=Math.min(100,P.sp+5);P.sp2=Math.min(100,P.sp2+3);P.sp4=Math.min(100,P.sp4+0.9);if(P.lv<10&&Math.random()<0.04)items.push({x:f.x,y:f.y,t:0});return false;}break;}}
     if(P.inv<=0&&Math.abs(P.x-f.x)<(f.w+P.w)/2*.55&&Math.abs(P.y-f.y)<(f.h+P.h)/2*.55){hitPlayer();return false;}
     return true;
   });
