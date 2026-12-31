@@ -1310,7 +1310,7 @@ function step(){
     return b.y>-90*HI;});
   // 스폰
   if(!S.boss&&!S.clear&&S.freeze<=0){ if(S.t%Math.max(13,38-S.stage*4)===0)spawnFoe();
-    if(S.t%Math.max(300,600-S.stage*60)===0&&S.t>200)spawnBoss(); }
+    if(S.t>600&&S.t%Math.max(1500,2600-S.stage*120)===0)spawnBoss(); }
   // 적
   foes=foes.filter(f=>{
     if(S.freeze>0){ f.y0=f.y; }
