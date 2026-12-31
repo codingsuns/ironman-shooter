@@ -381,7 +381,7 @@ function killBoss(){
     for(let i=0;i<10;i++)setTimeout(()=>boom(W*Math.random(),H*0.3*Math.random()+80*HI,40,'#ffe066','#7df9ff'),i*160);
     return;
   }
-  S.boss=null;S.stage++;P.sp=Math.min(100,P.sp+15);P.sp2=Math.min(100,P.sp2+30);if(P.lv<10)items.push({x:b.x,y:b.y,t:0});
+  S.boss=null;S.stage++;P.sp=Math.min(100,P.sp+15);P.sp2=Math.min(100,P.sp2+30);P.sp4=Math.min(100,P.sp4+25);if(P.lv<10)items.push({x:b.x,y:b.y,t:0});
 }
 function drawNuke(b){
   const ang=Math.atan2(b.vy,b.vx);
@@ -447,6 +447,51 @@ function drawEarthBoss(b){
   ctx.fillStyle=eg;ctx.fillRect(W*.15,H*.09,W*.7*Math.max(0,b.hp/b.max),10*HI);
   ctx.fillStyle='#dff3ff';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
   ctx.textAlign='center';ctx.fillText('EARTH  INVASION',W/2,H*.09+9*HI);ctx.textAlign='left';
+}
+// ── 필살기 4: 스파이더 웹 — 모든 적을 일시정지 ──
+function trySpider(){
+  if(S.mode!=='play'||P.sp4<100||S.freeze>0)return;
+  P.sp4=0;S.freeze=300;S.freezeMax=300;S.shake=14*HI;
+  S.webShots=[
+    {x:0,y:-20*HI},{x:W,y:H*.15},{x:0,y:H*.55},{x:W,y:H*.75},
+    {x:W*.25,y:H},{x:W*.8,y:H},{x:W*.5,y:-40*HI}
+  ].map(t=>({tx:t.x,ty:t.y,t:0}));
+  rings.push({x:P.x,y:P.y,t:0,max:30,r:W*0.9});
+}
+function drawSpiderWeb(t){
+  // 웹 줄기: 플레이어에서 화면 곳곳으로 뻗어 나가는 흰 거미줄
+  if(S.webShots)for(const w of S.webShots){
+    w.t++;
+    const k=Math.min(1,w.t/16);
+    const ex=P.x+(w.tx-P.x)*k, ey=P.y+(w.ty-P.y)*k;
+    ctx.save();
+    ctx.strokeStyle=`rgba(255,255,255,${0.9*(1-Math.max(0,(w.t-16)/22))})`;
+    ctx.lineWidth=2.4*HI;ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.lineWidth=1.2*HI;
+    for(let i=1;i<=5;i++){
+      const f=i/6, px=P.x+(ex-P.x)*f, py=P.y+(ey-P.y)*f;
+      const nx=-(ey-P.y), ny=(ex-P.x), nl=Math.hypot(nx,ny)||1;
+      ctx.beginPath();ctx.moveTo(px+nx/nl*10*HI,py+ny/nl*10*HI);ctx.lineTo(px-nx/nl*10*HI,py-ny/nl*10*HI);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if(t<0)return;
+  // 화면 전체에 드리운 거미줄 그물
+  const a=Math.min(1,t/10)*Math.min(1,(S.freeze||0)/40);
+  ctx.save();
+  ctx.strokeStyle=`rgba(255,255,255,${0.16*a})`;ctx.lineWidth=1.4*HI;
+  const cx=W/2, cy=H*.42, R=Math.hypot(W,H);
+  for(let i=0;i<12;i++){
+    const an=i/12*6.283+0.2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(an)*R,cy+Math.sin(an)*R);ctx.stroke();
+  }
+  for(let i=1;i<=4;i++){
+    const rr=R*i/4.2;
+    ctx.beginPath();
+    for(let k=0;k<=12;k++){const an=k/12*6.283+0.2;ctx[k?'lineTo':'moveTo'](cx+Math.cos(an)*rr,cy+Math.sin(an)*rr);}
+    ctx.closePath();ctx.stroke();
+  }
+  ctx.restore();
 }
 // ── 필살기 3: 지구 미사일 (게이지 없이 한 판에 한 번) ──
 function tryEarth(){
@@ -609,7 +654,8 @@ function ctl(){
     pad:{x0:W*0.42,y0:H*0.38,x1:W,y1:H},
     sp:{x:bs*1.65,y:H-bs*1.85,r:bs*1.0},
     sp2:{x:bs*1.65,y:H-bs*3.75,r:bs*0.72},
-    sp3:{x:bs*1.65,y:H-bs*5.35,r:bs*0.72}
+    sp3:{x:bs*1.65,y:H-bs*5.35,r:bs*0.72},
+    sp4:{x:bs*1.65,y:H-bs*6.95,r:bs*0.72}
   };
 }
 function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
@@ -706,6 +752,26 @@ function drawCtl(){
   ctx.fillText(ready3?'발생':'x'+Math.max(0,P.sp3),s3.x,s3.y+10*HI);
   ctx.textBaseline='alphabetic';
   ctx.restore();
+  // ── 왼쪽 위: 스파이더 거미줄 버튼 (게이지가 차면 모든 적 일시정지) ──
+  const s4=c.sp4, full4=P.sp4>=100;
+  ctx.save();
+  ctx.beginPath();ctx.arc(s4.x,s4.y,s4.r,0,6.28);
+  ctx.fillStyle=full4?'rgba(255,80,110,.32)':'rgba(8,28,38,.55)';
+  ctx.fill();
+  ctx.strokeStyle=full4?'#ff5470':'rgba(125,249,255,.3)';ctx.lineWidth=3*HI;
+  if(full4){ctx.shadowColor='#ff5470';ctx.shadowBlur=14*HI;}
+  ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(s4.x,s4.y,s4.r+6*HI,-Math.PI/2,-Math.PI/2+6.283*Math.min(P.sp4,100)/100);
+  ctx.strokeStyle=full4?'#ff5470':'#d15a70';ctx.lineWidth=5*HI;ctx.lineCap='round';ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=full4?(S.freeze>0?'rgba(255,225,230,.5)':'#ffe1e6'):'rgba(234,246,255,.78)';
+  ctx.font=`${Math.max(7,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+  ctx.fillText('스파이더',s4.x,s4.y-6*HI);
+  ctx.font=`${Math.max(7,9*HI)}px 'Press Start 2P',monospace`;
+  ctx.fillStyle=full4?'#fff0f2':'rgba(255,170,190,.7)';
+  ctx.fillText(S.freeze>0?(S.freeze/60).toFixed(1)+'s':(full4?'GO!':Math.floor(P.sp4)+'%'),s4.x,s4.y+10*HI);
+  ctx.textBaseline='alphabetic';
+  ctx.restore();
 }
 
 // ── 입력 (멀티터치) ─────────────────────────
@@ -713,6 +779,7 @@ const touches=new Map(); // id -> 'pad' | 'sp'
 function toDev(t){return {x:t.clientX*DPR,y:t.clientY*DPR};}
 function hitCtl(p){
   const c=ctl();
+  if(Math.hypot(p.x-c.sp4.x,p.y-c.sp4.y)<c.sp4.r*1.35)return 'sp4';
   if(Math.hypot(p.x-c.sp3.x,p.y-c.sp3.y)<c.sp3.r*1.35)return 'sp3';
   if(Math.hypot(p.x-c.sp2.x,p.y-c.sp2.y)<c.sp2.r*1.35)return 'sp2';
   if(Math.hypot(p.x-c.sp.x,p.y-c.sp.y)<c.sp.r*1.35)return 'sp';
@@ -752,6 +819,7 @@ cv.addEventListener('touchend',e=>{
     if(k==='sp'){spHeld=false; trySpecial();}
     if(k==='sp2'){tryCaptain();}
     if(k==='sp3'){tryEarth();}
+    if(k==='sp4'){trySpider();}
     if(k==='pad'){padPos=null;padStart=null;}
     touches.delete(t.identifier);
   }
@@ -768,6 +836,7 @@ cv.addEventListener('mousedown',e=>{
   if(h==='sp'){spHeld=true;trySpecial();}
   if(h==='sp2'){tryCaptain();}
   if(h==='sp3'){tryEarth();}
+  if(h==='sp4'){trySpider();}
   if(h==='pad'){padStart=p;padPos=p;updateStick();}
 });
 cv.addEventListener('mousemove',e=>{if(padPos){padPos=toDev(e);updateStick();}});
@@ -778,11 +847,12 @@ addEventListener('keydown',e=>{
   if(e.key==='x'||e.key==='X')trySpecial();
   if(e.key==='c'||e.key==='C')tryCaptain();
   if(e.key==='z'||e.key==='Z')tryEarth();
+  if(e.key==='v'||e.key==='V')trySpider();
   key[e.key]=true;
 });
 addEventListener('keyup',e=>key[e.key]=false);
 
-function start(){S.mode='play';S.score=0;S.lives=3;S.stage=1;S.t=0;S.boss=null;foes=[];pB=[];eB=[];parts=[];items=[];P.x=W/2;P.y=H*.72;P.inv=90;P.big=0;P.cool=0;P.sp=0;P.sp2=0;P.hcool=0;P.lv=1;S.beam=0;S.beamEnd=0;S.mates=[];S.beamT=0;S.cap=null;S.hom=[];rings=[];S.earthShot=null;P.sp3=2;S.clear=false;padPos=null;padStart=null;spHeld=false;touches.clear();updateStick();}
+function start(){S.mode='play';S.score=0;S.lives=3;S.stage=1;S.t=0;S.boss=null;foes=[];pB=[];eB=[];parts=[];items=[];P.x=W/2;P.y=H*.72;P.inv=90;P.big=0;P.cool=0;P.sp=0;P.sp2=0;P.hcool=0;P.lv=1;S.beam=0;S.beamEnd=0;S.mates=[];S.beamT=0;S.cap=null;S.hom=[];rings=[];S.earthShot=null;P.sp3=2;P.sp4=0;S.freeze=0;S.webShots=null;S.clear=false;padPos=null;padStart=null;spHeld=false;touches.clear();updateStick();}
 
 // ── 필살기 ─────────────────────────────────
 // 옆에 나타나 함께 쏘는 아이언맨 군단의 자리(플레이어 기준 오프셋, HI 단위)
@@ -958,6 +1028,7 @@ function loop(){
     ctx.fillStyle=`rgba(255,240,200,${(1-k)*.35})`;ctx.beginPath();ctx.arc(r.x,r.y,r.r*k*.65,0,6.28);ctx.fill();
     return true;});
   updateEarthShot();
+  drawSpiderWeb(S.freeze>0?300-S.freeze:-1);
   drawCtl();
   // 필살기: 가슴 방사로 일점사 레이저 (옆에 군단과 함께 10초간)
   const nowMs=performance.now();
@@ -1016,6 +1087,8 @@ function step(){
   // 게이지 자연 충전
   if(P.sp<100)P.sp=Math.min(100,P.sp+0.027);
   if(P.sp2<100)P.sp2=Math.min(100,P.sp2+0.16);
+  if(P.sp4<100)P.sp4=Math.min(100,P.sp4+0.05);
+  if(S.freeze>0){S.freeze--; if(S.freeze===0)S.webShots=null;}
   // 발사(자동)
   if(P.cool>0)P.cool--;
   if(P.cool<=0){P.cool=Math.max(4,9-Math.ceil(P.lv/2));
@@ -1066,22 +1139,36 @@ function step(){
     ctx.restore();
     return b.y>-90*HI;});
   // 스폰
-  if(!S.boss&&!S.clear){ if(S.t%Math.max(13,38-S.stage*4)===0)spawnFoe();
+  if(!S.boss&&!S.clear&&S.freeze<=0){ if(S.t%Math.max(13,38-S.stage*4)===0)spawnFoe();
     if(S.t%Math.max(300,600-S.stage*60)===0&&S.t>200)spawnBoss(); }
   // 적
   foes=foes.filter(f=>{
-    f.t++;f.y+=f.vy;f.x+=f.vx||0;
-    if(f.k==='m')f.x+=Math.sin(f.t*.05)*2*HI;
-    if(f.t%Math.max(48,115-S.stage*10)===0&&f.y>0&&f.y<H*.6)foeFire(f);
+    if(S.freeze>0){ f.y0=f.y; }
+    if(S.freeze<=0){
+      f.t++;f.y+=f.vy;f.x+=f.vx||0;
+      if(f.k==='m')f.x+=Math.sin(f.t*.05)*2*HI;
+      if(f.t%Math.max(48,115-S.stage*10)===0&&f.y>0&&f.y<H*.6)foeFire(f);
+    }
     drawFoe(f);
+    if(S.freeze>0){
+      // 거미줄에 감긴 모습
+      ctx.save();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2*HI;
+      const r=f.w*.42;
+      for(let i=0;i<4;i++){
+        const an=S.t*.02+i*0.785;
+        ctx.beginPath();ctx.moveTo(f.x-Math.cos(an)*r,f.y-Math.sin(an)*r);ctx.lineTo(f.x+Math.cos(an)*r,f.y+Math.sin(an)*r);ctx.stroke();
+      }
+      ctx.beginPath();ctx.moveTo(f.x-r,f.y);ctx.lineTo(f.x,f.y-r);ctx.lineTo(f.x+r,f.y);ctx.lineTo(f.x,f.y+r);ctx.closePath();ctx.stroke();
+      ctx.restore();
+    }
     if(S.beamEnd&&beamXs().some(bx=>Math.abs(f.x-bx)<f.w/2+36*HI)){S.score+=f.pts;boom(f.x,f.y,12,'#7df9ff','#ffffff');return false;}
     if(f.y>H+60)return false;
-    for(const b of pB){if(Math.abs(b.x-f.x)<f.w/2&&Math.abs(b.y-f.y)<f.h/2){f.hp-=b.dmg||1;b.y=-999;boom(f.x,f.y,4,'#ffd166','#ff5470');if(f.hp<=0){S.score+=f.pts;boom(f.x,f.y,18,'#ffd166','#ff5470');S.shake=6*HI;P.sp=Math.min(100,P.sp+5);P.sp2=Math.min(100,P.sp2+3);if(P.lv<10&&Math.random()<0.055)items.push({x:f.x,y:f.y,t:0});return false;}break;}}
+    for(const b of pB){if(Math.abs(b.x-f.x)<f.w/2&&Math.abs(b.y-f.y)<f.h/2){f.hp-=b.dmg||1;b.y=-999;boom(f.x,f.y,4,'#ffd166','#ff5470');if(f.hp<=0){S.score+=f.pts;boom(f.x,f.y,18,'#ffd166','#ff5470');S.shake=6*HI;P.sp=Math.min(100,P.sp+5);P.sp2=Math.min(100,P.sp2+3);P.sp4=Math.min(100,P.sp4+0.9);if(P.lv<10&&Math.random()<0.055)items.push({x:f.x,y:f.y,t:0});return false;}break;}}
     if(P.inv<=0&&Math.abs(P.x-f.x)<(f.w+P.w)/2*.55&&Math.abs(P.y-f.y)<(f.h+P.h)/2*.55){hitPlayer();return false;}
     return true;
   });
   // 보스
-  if(S.boss){const b=S.boss;b.t++;
+  if(S.boss){const b=S.boss;if(S.freeze<=0)b.t++;
     const lim=b.final?90:(b.earth?90:eLim());
     if(b.final){
       // ── 최종 보스: 타노스의 초대형 비행체, 미사일 폭풍 ──
@@ -1149,7 +1236,9 @@ function step(){
   // 적탄 → 붉은 레이저 빔 (핵미사일은 따로)
   const pendB=[];
   eB=eB.filter(b=>{
+    const fz=S.freeze>0;
     if(b.nuke){
+      if(fz){drawNuke(b);return b.x>-90*HI&&b.x<W+90*HI;}
       b.t=(b.t||0)+1; b.x+=b.vx; b.y+=b.vy; b.vy+=0.012*HI;
       if(b.t%2===0)parts.push({x:b.x+(Math.random()-.5)*12*HI,y:b.y-12*HI,vx:(Math.random()-.5)*1.4*HI,vy:-0.7*HI,l:18+Math.random()*12,c:Math.random()<.5?'#ffb347':'#ff7a3c'});
       drawNuke(b);
@@ -1162,7 +1251,7 @@ function step(){
       }
       return b.x>-90*HI&&b.x<W+90*HI;
     }
-    b.x+=b.vx;b.y+=b.vy;
+    if(!fz){b.x+=b.vx;b.y+=b.vy;}
     const ang=Math.atan2(b.vy,b.vx), L=38*HI, Wd=5*HI;
     ctx.save();ctx.translate(b.x,b.y);ctx.rotate(ang);
     ctx.fillStyle='rgba(255,60,110,.25)';ctx.fillRect(-L*.7,-Wd*2,8*HI,Wd*4);
@@ -1171,7 +1260,7 @@ function step(){
     ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(-14*HI,-1.2*HI,18*HI,2.4*HI);
     ctx.restore();
     if(b.y>H+60||b.x<-60||b.x>W+60)return false;
-    if(P.inv<=0&&Math.hypot(b.x-P.x,b.y-P.y)<10*HI){hitPlayer();return false;}
+    if(!fz&&P.inv<=0&&Math.hypot(b.x-P.x,b.y-P.y)<10*HI){hitPlayer();return false;}
     return true;});
   for(const nb of pendB)if(eB.length<eLim()+16)eB.push(nb);
   // 아이템(황금 다이아 → 레이저 한 줄씩 추가, 최대 3줄)
@@ -1241,7 +1330,7 @@ function drawUI(){
     ctx.fillText(S.mode==='over'?'화면을 눌러 다시':'화면을 눌러 시작',W/2,H*.56);
     ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
     ctx.fillText('오른쪽 화면을 끌어서 조종 · 총알은 자동',W/2,H*.63);
-    ctx.fillText('왼쪽 필살 버튼 2개는 게이지가 차면, 인커전 발생은 한 판에 두 번!',W/2,H*.675);
+    ctx.fillText('왼쪽 버튼들: 필살·팰콘·스파이더는 게이지가 차면, 인커전 발생은 두 번!',W/2,H*.675);
     ctx.fillText('황금 아이템으로 레이저 최대 10단계!',W/2,H*.72);
   }
 }
