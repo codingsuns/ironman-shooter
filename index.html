@@ -29,7 +29,7 @@ let W=0,H=0,HI=0; function fit(){ W=cv.width=innerWidth*DPR; H=cv.height=innerHe
 addEventListener('resize',fit); fit();
 
 // ── 상태 ───────────────────────────────────
-const S={mode:'title',t:0,score:0,hi:0,lives:3,stage:1,boss:null,shake:0,spec:0,overAt:0,beam:0,beamX:0,cap:null,hom:[],clear:false};
+const S={mode:'title',t:0,score:0,hi:0,lives:3,stage:1,boss:null,shake:0,spec:0,overAt:0,beam:0,beamX:0,cap:null,hom:[],clear:false,spider:null};
 try{S.hi=+(localStorage.getItem('sky1945_hi')||0);}catch(e){}
 function saveHi(){try{localStorage.setItem('sky1945_hi',S.hi);}catch(e){}}
 
@@ -456,32 +456,101 @@ function drawEarthBoss(b){
 function trySpider(){
   if(S.mode!=='play'||P.sp4<100||S.freeze>0)return;
   P.sp4=0;S.freeze=300;S.freezeMax=300;S.shake=14*HI;
-  S.webShots=[
-    {x:0,y:-20*HI},{x:W,y:H*.15},{x:0,y:H*.55},{x:W,y:H*.75},
-    {x:W*.25,y:H},{x:W*.8,y:H},{x:W*.5,y:-40*HI}
-  ].map(t=>({tx:t.x,ty:t.y,t:0}));
+  S.spider={t:0,fired:false};
+  S.webShots=null;
   rings.push({x:P.x,y:P.y,t:0,max:30,r:W*0.9});
 }
+const SPIDER_ARRIVE=34;
+function spiderPos(t){
+  // 위쪽에 매단 거미줄을 잡고 왼쪽에서 그네 타듯 들어와 화면 위쪽에 매달린다
+  const ax=W*.5, ay=-H*.16, L=H*.46;
+  const k=Math.min(1,t/SPIDER_ARRIVE), e=1-Math.pow(1-k,3);
+  let ang;
+  if(k<1) ang=-1.15*(1-e);
+  else ang=Math.sin((t-SPIDER_ARRIVE)*.09)*.13;
+  return {x:ax+Math.sin(ang)*L, y:ay+Math.cos(ang)*L, ang};
+}
+function drawSpiderMan(x,y,s,ang){
+  const R='#e11d2e',B='#1e4fd0',BD='#122f83',K='#0d0d14';
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang||0);ctx.scale(s,s);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  // 위로 뻗은 팔 — 거미줄을 잡고 매달림
+  ctx.strokeStyle=R;ctx.lineWidth=5.5;
+  ctx.beginPath();ctx.moveTo(-7,-4);ctx.lineTo(-12,-22);ctx.lineTo(-14,-36);ctx.stroke();
+  // 뻗은 팔 — 손에서 거미줄 발사
+  ctx.beginPath();ctx.moveTo(7,-4);ctx.lineTo(15,2);ctx.lineTo(22,-2);ctx.stroke();
+  // 다리 (파란색)
+  ctx.strokeStyle=B;ctx.lineWidth=6;
+  ctx.beginPath();ctx.moveTo(-5,12);ctx.lineTo(-10,26);ctx.lineTo(-8,36);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(5,12);ctx.lineTo(11,24);ctx.lineTo(9,34);ctx.stroke();
+  // 몸통 (빨간색)
+  ctx.fillStyle=R;rrect(-9,-10,18,24,7);ctx.fill();
+  // 배 쪽 파란 판
+  ctx.fillStyle=BD;rrect(-5,2,10,11,4);ctx.fill();
+  // 거미줄 무늬
+  ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=1.1;
+  for(const yy of [-5,0,5]){ctx.beginPath();ctx.moveTo(-9,yy);ctx.lineTo(9,yy);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(0,13);ctx.stroke();
+  // 가슴 스파이더 문양
+  ctx.fillStyle=K;ctx.beginPath();ctx.ellipse(0,-3,2.3,3.4,0,0,6.28);ctx.fill();
+  ctx.strokeStyle=K;ctx.lineWidth=1;
+  for(const d of [-1,1])for(const j of [-1,1]){ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(d*7,-3+j*4);ctx.stroke();}
+  // 머리 (빨간 마스크)
+  ctx.fillStyle=R;ctx.beginPath();ctx.arc(0,-22,10,0,6.28);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,-32);ctx.lineTo(0,-12);ctx.moveTo(-10,-22);ctx.lineTo(10,-22);ctx.stroke();
+  // 눈 — 흰 렌즈에 검은 테두리
+  for(const d of [-1,1]){
+    ctx.save();ctx.scale(d,1);
+    ctx.fillStyle='#ffffff';ctx.strokeStyle=K;ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(1.5,-25);ctx.quadraticCurveTo(6.5,-30,9.5,-25.5);ctx.quadraticCurveTo(7,-19.5,2.2,-22);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
 function drawSpiderWeb(t){
-  // 웹 줄기: 플레이어에서 화면 곳곳으로 뻗어 나가는 흰 거미줄
+  // ── 스파이더맨이 직접 그네 타고 들어와 손에서 거미줄을 쏜다 ──
+  if(S.spider&&t>=0){
+    const sp=S.spider; sp.t++;
+    const p=spiderPos(sp.t);
+    const ax=W*.5, ay=-H*.16;
+    ctx.save();
+    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2*HI;
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(p.x-14*HI*Math.cos(p.ang),p.y-36*HI*Math.cos(p.ang));ctx.stroke();
+    ctx.restore();
+    drawSpiderMan(p.x,p.y,HI*1.05,p.ang*.7);
+    if(!sp.fired&&sp.t>=SPIDER_ARRIVE){
+      sp.fired=true;
+      const hx=p.x+22*HI, hy=p.y-2*HI;
+      boom(hx,hy,12,'#ffffff','#bfe9ff');
+      S.webShots=[
+        {x:0,y:-20*HI},{x:W,y:H*.15},{x:0,y:H*.55},{x:W,y:H*.75},
+        {x:W*.25,y:H},{x:W*.8,y:H},{x:W*.5,y:-40*HI}
+      ].map((q,i)=>({tx:q.x,ty:q.y,ox:hx,oy:hy,t:-i*3}));
+    }
+  }
+  // 웹 줄기: 스파이더맨의 손에서 화면 곳곳으로 뻗어 나가는 흰 거미줄
   if(S.webShots)for(const w of S.webShots){
     w.t++;
+    if(w.t<0)continue;
+    const ox=w.ox, oy=w.oy;
     const k=Math.min(1,w.t/16);
-    const ex=P.x+(w.tx-P.x)*k, ey=P.y+(w.ty-P.y)*k;
+    const ex=ox+(w.tx-ox)*k, ey=oy+(w.ty-oy)*k;
     ctx.save();
     ctx.strokeStyle=`rgba(255,255,255,${0.9*(1-Math.max(0,(w.t-16)/22))})`;
-    ctx.lineWidth=2.4*HI;ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.lineWidth=2.4*HI;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ex,ey);ctx.stroke();
     ctx.lineWidth=1.2*HI;
     for(let i=1;i<=5;i++){
-      const f=i/6, px=P.x+(ex-P.x)*f, py=P.y+(ey-P.y)*f;
-      const nx=-(ey-P.y), ny=(ex-P.x), nl=Math.hypot(nx,ny)||1;
+      const f=i/6, px=ox+(ex-ox)*f, py=oy+(ey-oy)*f;
+      const nx=-(ey-oy), ny=(ex-ox), nl=Math.hypot(nx,ny)||1;
       ctx.beginPath();ctx.moveTo(px+nx/nl*10*HI,py+ny/nl*10*HI);ctx.lineTo(px-nx/nl*10*HI,py-ny/nl*10*HI);ctx.stroke();
     }
     ctx.restore();
   }
   if(t<0)return;
   // 화면 전체에 드리운 거미줄 그물
-  const a=Math.min(1,t/10)*Math.min(1,(S.freeze||0)/40);
+  const t2=Math.max(0,t-SPIDER_ARRIVE);
+  const a=Math.min(1,t2/10)*Math.min(1,(S.freeze||0)/40);
   ctx.save();
   ctx.strokeStyle=`rgba(255,255,255,${0.16*a})`;ctx.lineWidth=1.4*HI;
   const cx=W/2, cy=H*.42, R=Math.hypot(W,H);
@@ -856,7 +925,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>key[e.key]=false);
 
-function start(){S.mode='play';S.score=0;S.lives=3;S.stage=1;S.t=0;S.boss=null;foes=[];pB=[];eB=[];parts=[];items=[];P.x=W/2;P.y=H*.72;P.inv=90;P.big=0;P.cool=0;P.sp=0;P.sp2=0;P.hcool=0;P.lv=1;S.beam=0;S.beamEnd=0;S.mates=[];S.beamT=0;S.cap=null;S.hom=[];rings=[];S.earthShot=null;P.sp3=2;P.sp4=0;S.freeze=0;S.webShots=null;S.clear=false;padPos=null;padStart=null;spHeld=false;touches.clear();updateStick();}
+function start(){S.mode='play';S.score=0;S.lives=3;S.stage=1;S.t=0;S.boss=null;foes=[];pB=[];eB=[];parts=[];items=[];P.x=W/2;P.y=H*.72;P.inv=90;P.big=0;P.cool=0;P.sp=0;P.sp2=0;P.hcool=0;P.lv=1;S.beam=0;S.beamEnd=0;S.mates=[];S.beamT=0;S.cap=null;S.hom=[];rings=[];S.earthShot=null;P.sp3=2;P.sp4=0;S.freeze=0;S.webShots=null;S.spider=null;S.clear=false;padPos=null;padStart=null;spHeld=false;touches.clear();updateStick();}
 
 // ── 필살기 ─────────────────────────────────
 // 옆에 나타나 함께 쏘는 아이언맨 군단의 자리(플레이어 기준 오프셋, HI 단위)
@@ -1092,7 +1161,7 @@ function step(){
   if(P.sp<100)P.sp=Math.min(100,P.sp+0.027);
   if(P.sp2<100)P.sp2=Math.min(100,P.sp2+0.16);
   if(P.sp4<100)P.sp4=Math.min(100,P.sp4+0.05);
-  if(S.freeze>0){S.freeze--; if(S.freeze===0)S.webShots=null;}
+  if(S.freeze>0){S.freeze--; if(S.freeze===0){S.webShots=null;S.spider=null;}}
   // 발사(자동)
   if(P.cool>0)P.cool--;
   if(P.cool<=0){P.cool=Math.max(4,9-Math.ceil(P.lv/2));
