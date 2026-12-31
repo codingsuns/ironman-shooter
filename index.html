@@ -485,14 +485,14 @@ function drawEarthBoss(b){
 function tryEarth(){
   if(S.mode!=='play'||!P.sp3||S.earthShot)return;
   P.sp3=0;S.shake=30*HI;
-  S.earthShot={y:H+170*HI,t:0,R:130*HI,x:W/2};
+  S.earthShot={y:H+220*HI,t:0,R:W*0.66,x:W/2};
   eB.forEach(b=>boom(b.x,b.y,2,'#7df9ff','#ffe066'));eB=[];
   for(let i=0;i<30;i++)parts.push({x:W/2+(Math.random()-.5)*W,vx:(Math.random()-.5)*4*HI,vy:-Math.random()*10*HI,l:24+Math.random()*20,c:Math.random()<.5?'#ffb347':'#7df9ff'});
 }
 function updateEarthShot(){
   const e=S.earthShot;if(!e)return;
   e.t++;
-  const spd=(H+e.R*2+120*HI)/165;
+  const spd=(H+e.R*2+160*HI)/150;
   e.y-=spd;
   const R=e.R, ex=e.x;
   // 지나가는 적·적탄을 쓸어 버림
