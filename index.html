@@ -1202,11 +1202,12 @@ function step(){
     else if(P.lv===2){push(-7,-0.7);push(7,0.7);}
     else {
       // 3단계 이상: 직진 광선을 여러 사출구에서
+      // 가볍게: 사출구를 3개로 줄이고, 대신 레벨이 오를수록 광선이 두꺼워진다
       let oxs;
-      if(P.lv<=4)oxs=[-(14+(P.lv-3)*2),0,14+(P.lv-3)*2];
-      else if(P.lv<=6)oxs=[-26,-13,0,13,26];
-      else if(P.lv<=8)oxs=[-36,-24,-12,0,12,24,36];
-      else oxs=[-44,-33,-22,-11,0,11,22,33,44];
+      if(P.lv<=4)oxs=[-(14+(P.lv-3)*4),0,14+(P.lv-3)*4];
+      else if(P.lv<=6)oxs=[-26,0,26];
+      else if(P.lv<=8)oxs=[-36,0,36];
+      else oxs=[-44,0,44];
       for(const ox of oxs)push(ox,0);
     }
     // 4단계 이상: 가끔 양쪽 날개에서 유도탄
@@ -1220,25 +1221,21 @@ function step(){
       }
     }
   }
-  // 아군탄 — 하늘빛 레이저
+  // 아군탄 — 하늘빛 레이저 (그라디언트·회전 없이 단순 사각형으로 가볍게)
   pB=pB.filter(b=>{b.x+=b.vx;b.y+=b.vy;
-    const ang=Math.atan2(b.vy,b.vx), L=48*HI*b.th, Wd=4*HI*b.th;
-    ctx.save();ctx.translate(b.x,b.y);ctx.rotate(ang);
+    const th=b.th;
     if(b.str){
-      // 3단계 이상: 곧게 뻗는 광선 레이저
-      const LL=(74+12*P.lv)*HI, WW=2.6*HI*b.th;
-      const g=ctx.createLinearGradient(-LL,0,14*HI,0);
-      g.addColorStop(0,'rgba(125,249,255,0)');g.addColorStop(.45,'rgba(125,249,255,.55)');g.addColorStop(1,'rgba(220,255,255,.95)');
-      ctx.fillStyle=g;
-      ctx.beginPath();ctx.moveTo(-LL,0);ctx.lineTo(0,-WW*1.5);ctx.lineTo(14*HI,0);ctx.lineTo(0,WW*1.5);ctx.closePath();ctx.fill();
-      ctx.fillStyle='rgba(255,255,255,.98)';ctx.fillRect(-LL*.55,-1.1*HI*b.th*0.8,LL*.55,2.2*HI*b.th*0.8);
+      // 3단계 이상: 곧게 뻗는 광선 레이저 — 레벨이 오를수록 두꺼워진다
+      const LL=(74+12*P.lv)*HI*Math.min(th,1.8), WW=2.6*HI*th;
+      ctx.fillStyle='rgba(125,249,255,.30)';ctx.fillRect(b.x-WW*1.6,b.y-LL,WW*3.2,LL+14*HI);
+      ctx.fillStyle='rgba(125,249,255,.70)';ctx.fillRect(b.x-WW,b.y-LL,WW*2,LL+14*HI);
+      ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(b.x-WW*.4,b.y-LL,WW*.8,LL+14*HI);
     } else {
-      ctx.fillStyle='rgba(125,249,255,.28)';ctx.fillRect(-L*.75,-Wd*2.2,10*HI,L*0+Wd*4.4);
-      ctx.fillStyle='rgba(125,249,255,.75)';
-      ctx.beginPath();ctx.moveTo(-L,0);ctx.lineTo(-8*HI,-Wd);ctx.lineTo(9*HI,0);ctx.lineTo(-8*HI,Wd);ctx.closePath();ctx.fill();
-      ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(-16*HI,-1.3*HI*b.th,20*HI,2.6*HI*b.th);
+      const L=44*HI*th, Wd=4*HI*th;
+      ctx.fillStyle='rgba(125,249,255,.28)';ctx.fillRect(b.x-Wd*1.2,b.y-L*.5,Wd*2.4,L);
+      ctx.fillStyle='rgba(125,249,255,.75)';ctx.fillRect(b.x-Wd*.6,b.y-L*.5,Wd*1.2,L);
+      ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(b.x-Wd*.2,b.y-L*.5,Wd*.4,L);
     }
-    ctx.restore();
     return b.y>-90*HI;});
   // 스폰
   if(!S.boss&&!S.clear&&S.freeze<=0){ if(S.t%Math.max(13,38-S.stage*4)===0)spawnFoe();
