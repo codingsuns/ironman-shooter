@@ -36,6 +36,19 @@ try{S.lefty=localStorage.getItem('sky1945_lefty')==='1';}catch(e){}
 function rankList(){try{const r=JSON.parse(localStorage.getItem('sky1945_rank')||'[]');return Array.isArray(r)?r.slice(0,5):[];}catch(e){return [];}}
 function saveRank(list){try{localStorage.setItem('sky1945_rank',JSON.stringify(list.slice(0,5)));}catch(e){}}
 function addRank(sc){if(!(sc>0))return;const l=rankList();const d=new Date();l.push({s:sc,d:(d.getMonth()+1)+'.'+d.getDate()});l.sort((a,b)=>b.s-a.s);saveRank(l);}
+// ── 공유 랭킹 (미니앱 서버가 있으면 그쪽 자료를 쓴다. 웹 링크에서는 브라우저 저장값) ──
+let SRANK=null;
+function applyRank(list){if(!Array.isArray(list))return;SRANK=list.map(e=>({s:+(e.score!==undefined?e.score:e.s||0),d:e.date||e.d||''})).slice(0,5);}
+function loadRank(){
+  try{if(window.initialData&&window.initialData.rank)applyRank(window.initialData.rank);}catch(e){}
+  try{fetch('api/rank').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.rank)applyRank(d.rank);}).catch(()=>{});}catch(e){}
+}
+function submitRank(sc){
+  if(!(sc>0))return;
+  try{fetch('api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score:sc})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.rank)applyRank(d.rank);}).catch(()=>{});}catch(e){}
+}
+loadRank();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadRank();});
 function toggleLefty(){S.lefty=!S.lefty;try{localStorage.setItem('sky1945_lefty',S.lefty?'1':'0');}catch(e){}}
 function titleOpt(){const w=Math.min(W*.72,300*HI),h=46*HI;return {x:(W-w)/2,y:H*.565,w,h};}
 function inTitleOpt(p){const o=titleOpt();return p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;}
@@ -1381,7 +1394,7 @@ function step(){
   // 플레이어
   if(P.inv>0&&Math.floor(S.t/4)%2===0){}
   else drawShip(P.x,P.y,HI*1.05);
-  if(S.lives<=0){S.mode='over';S.overAt=S.t;S.beamEnd=0;S.mates=[];S.earthShot=null;if(S.score>S.hi){S.hi=S.score;saveHi();}addRank(S.score);}
+  if(S.lives<=0){S.mode='over';S.overAt=S.t;S.beamEnd=0;S.mates=[];S.earthShot=null;if(S.score>S.hi){S.hi=S.score;saveHi();}addRank(S.score);submitRank(S.score);}
 }
 function hitPlayer(){P.inv=90;S.lives--;P.lv=Math.max(1,P.lv-1);boom(P.x,P.y,18,'#7df9ff','#ff5470');S.shake=5*HI;}
 
@@ -1432,7 +1445,7 @@ function drawUI(){
       ctx.fillText('GAME OVER  '+S.score,W/2,H*.212);
     }
     // ── 랭킹 보드 ──
-    const rk=rankList();
+    const rk=(SRANK&&SRANK.length)?SRANK:rankList();
     const bx0=W*.12, bw=W*.76, by0=H*.265, rh=34*HI;
     ctx.strokeStyle='rgba(125,249,255,.35)';ctx.lineWidth=2*HI;
     rrect(bx0,by0,bw,rh*6+8*HI,10*HI);ctx.stroke();
