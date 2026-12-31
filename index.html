@@ -361,9 +361,12 @@ function spawnBoss(){
   if(S.stage>=FINAL_STAGE){
     const hp=2600;
     S.boss={x:W/2,y:-260*HI,hp,max:hp,t:0,ph:0,final:true};
-  } else if(S.stage===5){
-    const hp=480;
-    S.boss={x:W/2,y:-190*HI,hp,max:hp,t:0,ph:0,earth:true,r:96*HI};
+  } else if(S.stage%5===0){
+    // 5·10·15스테이지: 지구 보스가 단계마다 점점 커지고 강해진다
+    const tier=Math.floor(S.stage/5);
+    const r=(96+(tier-1)*34)*HI;
+    const hp=480+(tier-1)*460;
+    S.boss={x:W/2,y:-r*1.7,hp,max:hp,t:0,ph:0,earth:true,r,tier,homeY:92*HI+r*.85};
   } else {
     S.boss={x:W/2,y:-90*HI,hp:60+S.stage*40,max:60+S.stage*40,t:0,ph:0};
   }
@@ -373,8 +376,9 @@ function killBoss(){
   S.score+=2000+S.stage*500;
   boom(b.x,b.y,90,'#ffe066','#ff5470');S.shake=30*HI;eB=[];
   if(b.earth){
-    for(let i=0;i<8;i++)setTimeout(()=>boom(b.x+(Math.random()-.5)*180*HI,b.y+(Math.random()-.5)*180*HI,44,'#fff3b0','#7df9ff'),i*150);
-    rings.push({x:b.x,y:b.y,t:0,max:60,r:360*HI});
+    const er=b.r||96*HI;
+    for(let i=0;i<8;i++)setTimeout(()=>boom(b.x+(Math.random()-.5)*er*1.9,b.y+(Math.random()-.5)*er*1.9,44,'#fff3b0','#7df9ff'),i*150);
+    rings.push({x:b.x,y:b.y,t:0,max:60,r:er*3.75});
   }
   if(b.final){
     S.boss=null;S.clear=true;
@@ -446,7 +450,7 @@ function drawEarthBoss(b){
   eg.addColorStop(0,'#3fae5a');eg.addColorStop(.5,'#7df9ff');eg.addColorStop(1,'#ff5470');
   ctx.fillStyle=eg;ctx.fillRect(W*.15,H*.09,W*.7*Math.max(0,b.hp/b.max),10*HI);
   ctx.fillStyle='#dff3ff';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-  ctx.textAlign='center';ctx.fillText('EARTH  INVASION',W/2,H*.09+9*HI);ctx.textAlign='left';
+  ctx.textAlign='center';ctx.fillText('EARTH  INVASION'+(b.tier&&b.tier>1?'  Lv.'+b.tier:''),W/2,H*.09+9*HI);ctx.textAlign='left';
 }
 // ── 필살기 4: 스파이더 웹 — 모든 적을 일시정지 ──
 function trySpider(){
@@ -1198,28 +1202,33 @@ function step(){
         }
       }
     } else if(b.earth){
-      // ── 5스테이지 보스: 침공해 오는 지구, 핵미사일 발사 ──
-      if(b.y<185*HI)b.y+=1.4*HI;
+      // ── 5·10·15스테이지 보스: 침공해 오는 지구, 단계(tier)마다 커지고 난이도 상승 ──
+      const nt=b.tier||1;
+      if(b.y<(b.homeY||185*HI))b.y+=1.4*HI;
       else{
         b.x=W/2+Math.sin(b.t*.009)*W*.2;
-        if(b.t%170===60){
-          const sx=b.x+(Math.random()-.5)*120*HI, sy=b.y+b.r*.75;
-          const dx=P.x-sx, dy=P.y-sy, d=Math.hypot(dx,dy)||1;
-          const v=1.35*HI;
-          eB.push({nuke:1,x:sx,y:sy,vx:dx/d*v,vy:Math.max(0.4*HI,dy/d*v*.9),t:0});
-          boom(sx,sy,14,'#ffd166','#ff7a3c');S.shake=8*HI;
+        if(b.t%Math.max(85,170-(nt-1)*36)===60){
+          const nk=nt>=3?2:1;
+          for(let q=0;q<nk;q++){
+            const sx=b.x+(Math.random()-.5)*b.r*1.2, sy=b.y+b.r*.75;
+            const dx=P.x-sx, dy=P.y-sy, d=Math.hypot(dx,dy)||1;
+            const v=(1.35+(nt-1)*.18)*HI;
+            eB.push({nuke:1,x:sx,y:sy,vx:dx/d*v,vy:Math.max(0.4*HI,dy/d*v*.9),t:0});
+            boom(sx,sy,14,'#ffd166','#ff7a3c');S.shake=8*HI;
+          }
         }
-        if(b.t%70===0){
-          for(let k=-1;k<=1;k++){
+        if(b.t%Math.max(40,70-(nt-1)*12)===0){
+          for(let k=-nt;k<=nt;k++){
             const dx=P.x-b.x+k*30*HI, dy=P.y-(b.y+b.r*.75), d=Math.hypot(dx,dy)||1;
             if(eB.length<lim)eB.push({x:b.x+k*22*HI,y:b.y+b.r*.75,vx:dx/d*2.0*HI,vy:dy/d*2.0*HI});
           }
         }
         // 지구 테두리에서 퍼지는 부채꼴 탄막
-        if(b.t%110===20){
-          for(let k=0;k<9;k++){
-            const an=Math.PI*.5+(k-4)*.17;
-            if(eB.length<lim)eB.push({x:b.x+Math.cos(an)*b.r*.9,y:b.y+Math.sin(an)*b.r*.9,vx:Math.cos(an)*2.1*HI,vy:Math.sin(an)*2.1*HI});
+        if(b.t%Math.max(60,110-(nt-1)*18)===20){
+          const fc=9+(nt-1)*2, fm=(fc-1)/2;
+          for(let k=0;k<fc;k++){
+            const an=Math.PI*.5+(k-fm)*.17;
+            if(eB.length<lim)eB.push({x:b.x+Math.cos(an)*b.r*.9,y:b.y+Math.sin(an)*b.r*.9,vx:Math.cos(an)*((2.1+(nt-1)*.15)*HI),vy:Math.sin(an)*((2.1+(nt-1)*.15)*HI)});
           }
         }
       }
