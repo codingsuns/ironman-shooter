@@ -137,8 +137,11 @@ function spawnFoe(){
   if(r<.55){ f={k:'s',hp:1,pts:100}; }
   else if(r<.85){ f={k:'m',hp:3,pts:250}; }
   else { f={k:'t',hp:6,pts:500}; }
-  f.x=(60*HI+Math.random()*(W-120*HI)); f.y=-60*HI; f.vy=(1.0+st*.14+Math.random()*.6)*HI;
-  f.vx=(f.k==='m'?(Math.random()<.5?1.2:-1.2)*HI*st:0); f.w=(f.k==='s'?58:f.k==='m'?74:82)*HI;f.h=f.w;f.t=0;
+  f.x=(60*HI+Math.random()*(W-120*HI)); f.y=-60*HI;
+  // 스테이지가 오를수록 적 기체 속도가 단계적으로 올라감
+  const spd=1.0+Math.min(st-1,12)*.24;
+  f.vy=(spd+Math.random()*.5)*HI;
+  f.vx=(f.k==='m'?(Math.random()<.5?1.2:-1.2)*HI*(1+Math.min(st-1,10)*.14):0); f.w=(f.k==='s'?58:f.k==='m'?74:82)*HI;f.h=f.w;f.t=0;
   foes.push(f);
 }
 const foeMax=f=>f.k==='s'?1:f.k==='m'?3:6;
