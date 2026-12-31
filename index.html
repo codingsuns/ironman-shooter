@@ -17,10 +17,16 @@
 html,body { height:100%; background:#000; overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; }
 body { display:flex; align-items:center; justify-content:center; font-family:'Press Start 2P', monospace; }
 #c { width:100%; height:100%; display:block; }
+#nameBox { position:fixed; left:0; right:0; top:0; bottom:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.72); z-index:10; }
+#nameBox.on { display:flex; }
+#nameIn { width:78%; max-width:340px; padding:14px 16px; font-size:16px; font-family:'Pretendard',sans-serif; text-align:center; color:#eaf6ff; background:#0a1a22; border:2px solid #7df9ff; border-radius:12px; outline:none; -webkit-user-select:text; user-select:text; }
+#nameOk { margin-top:12px; }
+#nameWrap { display:flex; flex-direction:column; align-items:center; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="nameBox"><div id="nameWrap"><input id="nameIn" maxlength="12" placeholder="이름 (최대 12자)"><button id="nameOk" style="margin-top:12px;padding:10px 22px;font-family:'Pretendard',sans-serif;font-size:15px;color:#04212b;background:#7df9ff;border:none;border-radius:10px;">저장</button></div></div>
 <script>
 // ── 캔버스/기본 ─────────────────────────────
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -29,16 +35,17 @@ let W=0,H=0,HI=0; function fit(){ W=cv.width=innerWidth*DPR; H=cv.height=innerHe
 addEventListener('resize',fit); fit();
 
 // ── 상태 ───────────────────────────────────
-const S={mode:'title',t:0,score:0,hi:0,lives:3,stage:1,boss:null,shake:0,spec:0,overAt:0,beam:0,beamX:0,cap:null,hom:[],clear:false,spider:null,lefty:false};
+const S={mode:'title',t:0,score:0,hi:0,lives:3,stage:1,boss:null,shake:0,spec:0,overAt:0,beam:0,beamX:0,cap:null,hom:[],clear:false,spider:null,lefty:false,name:''};
 try{S.hi=+(localStorage.getItem('sky1945_hi')||0);}catch(e){}
 try{S.lefty=localStorage.getItem('sky1945_lefty')==='1';}catch(e){}
+S.name=(typeof loadName==='function')?loadName():'';
 // ── 랭킹 (상위 5개, localStorage에 저장 · 밖에서도 고칠 수 있음) ──
 function rankList(){try{const r=JSON.parse(localStorage.getItem('sky1945_rank')||'[]');return Array.isArray(r)?r.slice(0,5):[];}catch(e){return [];}}
 function saveRank(list){try{localStorage.setItem('sky1945_rank',JSON.stringify(list.slice(0,5)));}catch(e){}}
 function addRank(sc){if(!(sc>0))return;const l=rankList();const d=new Date();l.push({s:sc,d:(d.getMonth()+1)+'.'+d.getDate()});l.sort((a,b)=>b.s-a.s);saveRank(l);}
 // ── 공유 랭킹 (미니앱 서버가 있으면 그쪽 자료를 쓴다. 웹 링크에서는 브라우저 저장값) ──
 let SRANK=null;
-function applyRank(list){if(!Array.isArray(list))return;SRANK=list.map(e=>({s:+(e.score!==undefined?e.score:e.s||0),d:e.date||e.d||''})).slice(0,5);}
+function applyRank(list){if(!Array.isArray(list))return;SRANK=list.map(e=>({s:+(e.score!==undefined?e.score:e.s||0),d:e.date||e.d||'',n:e.name||e.n||''})).slice(0,5);}
 function loadRank(){
   try{if(window.initialData&&window.initialData.rank)applyRank(window.initialData.rank);}catch(e){}
   try{fetch('api/rank').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.rank)applyRank(d.rank);}).catch(()=>{});}catch(e){}
@@ -47,8 +54,28 @@ function submitRank(sc){
   if(!(sc>0))return;
   try{fetch('api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score:sc})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.rank)applyRank(d.rank);}).catch(()=>{});}catch(e){}
 }
-loadRank();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadRank();});
+loadRank();fetchName();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRank();}});
+function nameBox(){const r=[...Array(5)].map(()=>Math.floor(Math.random()*10)).join('');return '아이언맨 '+r;}
+// 이름은 서버가 사람마다 붙여 준다(처음엔 '아이언맨 12345'). 웹 링크에서는 기기 저장값.
+let SRVNAME=false;
+function loadName(){try{return sessionStorage.getItem('sky1945_name')||localStorage.getItem('sky1945_name')||nameBox();}catch(e){return nameBox();}}
+function fetchName(){
+  try{fetch('api/me').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.name){SRVNAME=true;S.name=d.name;try{sessionStorage.setItem('sky1945_name',d.name);}catch(e){}}}).catch(()=>{});}catch(e){}
+}
+function saveName(n){
+  n=(n||'').trim().slice(0,12);if(!n)n=nameBox();
+  S.name=n;try{sessionStorage.setItem('sky1945_name',n);}catch(e){}
+  if(SRVNAME){
+    try{fetch('api/name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.name){S.name=d.name;try{sessionStorage.setItem('sky1945_name',d.name);}catch(e){}}}).catch(()=>{});}catch(e){}
+  } else {try{localStorage.setItem('sky1945_name',n);}catch(e){}}
+}
+function nameRect(){const w=Math.min(W*.72,300*HI),h=40*HI;return {x:(W-w)/2,y:H*.512,w,h};}
+function inNameRect(p){const o=nameRect();return p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;}
+function openNameBox(){const b=document.getElementById('nameBox'),i=document.getElementById('nameIn');i.value=S.name;b.classList.add('on');i.focus();i.select();}
+function closeNameBox(){document.getElementById('nameBox').classList.remove('on');}
+document.getElementById('nameOk').addEventListener('click',()=>{saveName(document.getElementById('nameIn').value);closeNameBox();});
+document.getElementById('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter'){saveName(e.target.value);closeNameBox();}});
 function toggleLefty(){S.lefty=!S.lefty;try{localStorage.setItem('sky1945_lefty',S.lefty?'1':'0');}catch(e){}}
 function titleOpt(){const w=Math.min(W*.72,300*HI),h=46*HI;return {x:(W-w)/2,y:H*.565,w,h};}
 function inTitleOpt(p){const o=titleOpt();return p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;}
@@ -895,6 +922,7 @@ cv.addEventListener('touchstart',e=>{
   e.preventDefault();
   if(S.mode!=='play'||S.clear){
     if(S.mode==='title'&&e.changedTouches.length&&inTitleOpt(toDev(e.changedTouches[0]))){toggleLefty();return;}
+    if(S.mode==='title'&&e.changedTouches.length&&inNameRect(toDev(e.changedTouches[0]))){openNameBox();return;}
     if(S.mode==='title'||S.clear||(S.mode==='over'&&S.t-S.overAt>40))start(); return;
   }
   for(const t of e.changedTouches){
@@ -933,6 +961,7 @@ cv.addEventListener('mousedown',e=>{
   const p0=toDev(e);
   if(S.mode!=='play'||S.clear){
     if(S.mode==='title'&&inTitleOpt(p0)){toggleLefty();return;}
+    if(S.mode==='title'&&inNameRect(p0)){openNameBox();return;}
     if(S.mode==='title'||S.clear||(S.mode==='over'&&S.t-S.overAt>40))start(); return;
   }
   const p=p0, h=hitCtl(p);
@@ -1462,14 +1491,24 @@ function drawUI(){
       ctx.font=`${Math.max(8,12*HI)}px 'Press Start 2P',monospace`;
       ctx.textAlign='left';ctx.fillStyle=i===0?'#ffe066':'#7df9ff';
       ctx.fillText((i+1)+'.',bx0+16*HI,y);
-      ctx.textAlign='center';ctx.fillStyle=e?'#eaf6ff':'rgba(150,190,205,.35)';
-      ctx.fillText(e?String(e.s).padStart(7,'0'):'-------',W/2+8*HI,y);
-      ctx.textAlign='right';ctx.fillStyle='rgba(143,217,232,.7)';ctx.font=`${Math.max(7,10*HI)}px 'Pretendard',sans-serif`;
-      ctx.fillText(e?(e.d||''):'',bx0+bw-14*HI,y);
+      ctx.textAlign='right';ctx.fillStyle=e?'#7df9ff':'rgba(150,190,205,.35)';ctx.font=`${Math.max(8,11*HI)}px 'Pretendard','Press Start 2P',sans-serif`;
+      ctx.fillText(e?(e.n||'아이언맨'):'-',bx0+16*HI+bw*.46,y);
+      ctx.textAlign='center';ctx.fillStyle=e?'#eaf6ff':'rgba(150,190,205,.35)';ctx.font=`${Math.max(8,12*HI)}px 'Press Start 2P',monospace`;
+      ctx.fillText(e?String(e.s).padStart(7,'0'):'-------',bx0+16*HI+bw*.74,y);
     }
+    // ── 내 이름 (누르면 바뀜) ──
+    const nr=nameRect();
+    ctx.textAlign='center';
+    ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.fillText('내 이름 · 눌러서 변경',W/2,nr.y-8*HI);
+    ctx.strokeStyle='rgba(255,224,102,.55)';ctx.lineWidth=2*HI;
+    rrect(nr.x,nr.y,nr.w,nr.h,nr.h/2);ctx.stroke();
+    ctx.textBaseline='middle';ctx.fillStyle='#ffe066';ctx.font=`${Math.max(9,13*HI)}px 'Pretendard','Press Start 2P',sans-serif`;
+    ctx.fillText(S.name||'',W/2,nr.y+nr.h/2);
+    ctx.textBaseline='alphabetic';
     // ── 옵션: 왼손/오른손 ──
     const o=titleOpt();
-    ctx.textAlign='center';
+    ctx.textAlign='center';ctx.textAlign='center';
     ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
     ctx.fillText('조이스틱 위치',W/2,o.y-8*HI);
     ctx.strokeStyle='rgba(125,249,255,.5)';ctx.lineWidth=2*HI;
