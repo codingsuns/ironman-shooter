@@ -663,7 +663,7 @@ function step(){
   else drawShip(P.x,P.y,HI*1.05);
   if(S.lives<=0){S.mode='over';S.overAt=S.t;S.beamEnd=0;S.mates=[];if(S.score>S.hi){S.hi=S.score;saveHi();}}
 }
-function hitPlayer(){P.inv=90;S.lives--;boom(P.x,P.y,18,'#7df9ff','#ff5470');S.shake=5*HI;}
+function hitPlayer(){P.inv=90;S.lives--;P.lv=Math.max(1,P.lv-1);boom(P.x,P.y,18,'#7df9ff','#ff5470');S.shake=5*HI;}
 
 function drawItem(it){
   const pulse=1+Math.sin(S.t*.15)*.12;
