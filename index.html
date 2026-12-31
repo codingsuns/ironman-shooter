@@ -1085,7 +1085,7 @@ function updateCaptain(){
 }
 
 // ── 루프 ───────────────────────────────────
-function loop(){
+function frame(){
   try{
   S.t++;
   ctx.save();
@@ -1143,6 +1143,18 @@ function loop(){
   drawUI();
   ctx.restore();
   }catch(err){ try{console.error('loop error',err);}catch(e){} try{ctx.restore();}catch(e){} S.shake=0; S.spec=0; }
+}
+// 화면 주사율(60·90·120Hz)과 상관없이 항상 1초에 60프레임으로 게임을 진행시킨다
+let _lastT=0,_acc=0;
+function loop(now){
+  if(typeof now!=='number')now=performance.now();
+  if(!_lastT)_lastT=now;
+  let dt=now-_lastT; _lastT=now;
+  if(dt<0)dt=0; if(dt>200)dt=200;
+  _acc+=dt;
+  const STEP=1000/60;
+  let n=0;
+  while(_acc>=STEP-0.5&&n<4){_acc-=STEP;frame();n++;}
   requestAnimationFrame(loop);
 }
 
