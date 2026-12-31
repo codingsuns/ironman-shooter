@@ -38,7 +38,7 @@ addEventListener('resize',fit); fit();
 const S={mode:'title',t:0,score:0,hi:0,lives:3,stage:1,boss:null,shake:0,spec:0,overAt:0,beam:0,beamX:0,cap:null,hom:[],clear:false,spider:null,lefty:false,name:''};
 try{S.hi=+(localStorage.getItem('sky1945_hi')||0);}catch(e){}
 try{S.lefty=localStorage.getItem('sky1945_lefty')==='1';}catch(e){}
-S.name=(typeof loadName==='function')?loadName():'';
+S.name='';
 // ── 랭킹 (상위 5개, localStorage에 저장 · 밖에서도 고칠 수 있음) ──
 function rankList(){try{const r=JSON.parse(localStorage.getItem('sky1945_rank')||'[]');return Array.isArray(r)?r.slice(0,5):[];}catch(e){return [];}}
 function saveRank(list){try{localStorage.setItem('sky1945_rank',JSON.stringify(list.slice(0,5)));}catch(e){}}
@@ -52,25 +52,53 @@ function loadRank(){
 }
 function submitRank(sc){
   if(!(sc>0))return;
-  try{fetch('api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score:sc})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.rank)applyRank(d.rank);}).catch(()=>{});}catch(e){}
+  try{fetch('api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score:sc,name:S.name})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.rank)applyRank(d.rank);}).catch(()=>{});}catch(e){}
 }
-loadRank();fetchName();
+loadRank();S.name=customName()||randName();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRank();}});
 function nameBox(){const r=[...Array(5)].map(()=>Math.floor(Math.random()*10)).join('');return '아이언맨 '+r;}
-// 이름은 서버가 사람마다 붙여 준다(처음엔 '아이언맨 12345'). 웹 링크에서는 기기 저장값.
-let SRVNAME=false;
-function loadName(){try{return sessionStorage.getItem('sky1945_name')||localStorage.getItem('sky1945_name')||nameBox();}catch(e){return nameBox();}}
-function fetchName(){
-  try{fetch('api/me').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.name){SRVNAME=true;S.name=d.name;try{sessionStorage.setItem('sky1945_name',d.name);}catch(e){}}}).catch(()=>{});}catch(e){}
+// 이름은 '아이언맨 12345' — 시작할 때마다 새 난수(지구 넘버)로 갱신. 직접 정하면 그 이름 유지.
+function randName(){let n='아이언맨 ';for(let i=0;i<5;i++)n+=Math.floor(Math.random()*10);return n;}
+function customName(){try{return localStorage.getItem('sky1945_custom')||'';}catch(e){return '';}}
+function rollName(force){
+  const c=customName();
+  if(c){S.name=c;return;}
+  const keep=force?null:(()=>{try{return sessionStorage.getItem('sky1945_name')||'';}catch(e){return '';}})();
+  S.name=keep||randName();
+  try{sessionStorage.setItem('sky1945_name',S.name);}catch(e){}
 }
 function saveName(n){
-  n=(n||'').trim().slice(0,12);if(!n)n=nameBox();
-  S.name=n;try{sessionStorage.setItem('sky1945_name',n);}catch(e){}
-  if(SRVNAME){
-    try{fetch('api/name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.name){S.name=d.name;try{sessionStorage.setItem('sky1945_name',d.name);}catch(e){}}}).catch(()=>{});}catch(e){}
-  } else {try{localStorage.setItem('sky1945_name',n);}catch(e){}}
+  n=(n||'').trim().slice(0,12);
+  if(!n){try{localStorage.removeItem('sky1945_custom');}catch(e){}S.name=randName();}
+  else {S.name=n;try{localStorage.setItem('sky1945_custom',n);}catch(e){}}
+  try{sessionStorage.setItem('sky1945_name',S.name);}catch(e){}
 }
-function nameRect(){const w=Math.min(W*.72,300*HI),h=40*HI;return {x:(W-w)/2,y:H*.512,w,h};}
+function titleLayout(){
+  const cw=Math.min(W*.74,320*HI), x=(W-cw)/2;
+  const L={cw,x};
+  L.titleY=H*.085;
+  L.subY=L.titleY+26*HI;
+  let top=L.subY+26*HI;
+  if(S.mode==='over'){L.overY=top+14*HI;top=L.overY+22*HI;}else{L.overY=0;}
+  const headH=30*HI, rh=Math.max(26*HI,Math.min(32*HI,(H-top-260*HI)/5));
+  const bw=W*.78, bx=(W-bw)/2;
+  L.board={x:bx,y:top,w:bw,h:headH+rh*5+8*HI,rh,headH};
+  let ay=top+L.board.h+40*HI;
+  L.name={x,y:ay,w:cw,h:46*HI};
+  ay+=L.name.h+40*HI;
+  L.opt={x,y:ay,w:cw,h:52*HI};
+  ay+=L.opt.h+40*HI;
+  L.pv={y:ay,r:14*HI};
+  L.startY=ay+46*HI;
+  L.h1=L.startY+28*HI;L.h2=L.h1+22*HI;L.h3=L.h2+22*HI;
+  // 화면 세로 가운데로 정렬
+  const dy=Math.max(0,(H-(L.h3+16*HI))/2-L.titleY);
+  for(const k of ['titleY','subY','startY','h1','h2','h3'])L[k]+=dy;
+  if(L.overY)L.overY+=dy;
+  L.board.y+=dy;L.name.y+=dy;L.opt.y+=dy;L.pv.y+=dy;
+  return L;
+}
+function nameRect(){return titleLayout().name;}
 function inNameRect(p){const o=nameRect();return p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;}
 function openNameBox(){const b=document.getElementById('nameBox'),i=document.getElementById('nameIn');i.value=S.name;b.classList.add('on');i.focus();i.select();}
 function closeNameBox(){document.getElementById('nameBox').classList.remove('on');}
@@ -78,7 +106,7 @@ document.getElementById('nameOk').addEventListener('click',()=>{saveName(documen
 document.getElementById('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter'){saveName(e.target.value);closeNameBox();}});
 let lastLeftyTap=0;
 function toggleLefty(){const now=Date.now();if(now-lastLeftyTap<450)return;lastLeftyTap=now;S.lefty=!S.lefty;try{localStorage.setItem('sky1945_lefty',S.lefty?'1':'0');}catch(e){}}
-function titleOpt(){const w=Math.min(W*.72,300*HI),h=46*HI;return {x:(W-w)/2,y:H*.565,w,h};}
+function titleOpt(){return titleLayout().opt;}
 function inTitleOpt(p){const o=titleOpt();return p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;}
 function saveHi(){try{localStorage.setItem('sky1945_hi',S.hi);}catch(e){}}
 
@@ -985,7 +1013,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>key[e.key]=false);
 
-function start(){S.mode='play';S.score=0;S.lives=3;S.stage=1;S.t=0;S.boss=null;foes=[];pB=[];eB=[];parts=[];items=[];P.x=W/2;P.y=H*.72;P.inv=90;P.big=0;P.cool=0;P.sp=0;P.sp2=0;P.hcool=0;P.lv=1;S.beam=0;S.beamEnd=0;S.mates=[];S.beamT=0;S.cap=null;S.hom=[];rings=[];S.earthShot=null;P.sp3=2;P.sp4=0;S.freeze=0;S.webShots=null;S.spider=null;S.clear=false;padPos=null;padStart=null;spHeld=false;touches.clear();updateStick();}
+function start(){rollName(true);S.mode='play';S.score=0;S.lives=3;S.stage=1;S.t=0;S.boss=null;foes=[];pB=[];eB=[];parts=[];items=[];P.x=W/2;P.y=H*.72;P.inv=90;P.big=0;P.cool=0;P.sp=0;P.sp2=0;P.hcool=0;P.lv=1;S.beam=0;S.beamEnd=0;S.mates=[];S.beamT=0;S.cap=null;S.hom=[];rings=[];S.earthShot=null;P.sp3=2;P.sp4=0;S.freeze=0;S.webShots=null;S.spider=null;S.clear=false;padPos=null;padStart=null;spHeld=false;touches.clear();updateStick();}
 
 // ── 필살기 ─────────────────────────────────
 // 옆에 나타나 함께 쏘는 아이언맨 군단의 자리(플레이어 기준 오프셋, HI 단위)
@@ -1464,79 +1492,75 @@ function drawUI(){
     ctx.textAlign='left';
   }
   if(S.mode==='title'||S.mode==='over'){
+    const L=titleLayout();
     ctx.fillStyle='rgba(0,0,0,.62)';ctx.fillRect(0,0,W,H);
     ctx.textAlign='center';ctx.shadowColor='#7df9ff';ctx.shadowBlur=18*HI;
-    ctx.fillStyle='#7df9ff';ctx.font=`${Math.max(20,36*HI)}px 'Press Start 2P',monospace`;
-    ctx.fillText('아이언맨 vs 중국 드론',W/2,H*.125);
+    ctx.fillStyle='#7df9ff';ctx.font=`${Math.max(18,32*HI)}px 'Press Start 2P',monospace`;
+    ctx.fillText('아이언맨 vs 중국 드론',W/2,L.titleY);
     ctx.shadowBlur=0;ctx.font=`${Math.max(9,13*HI)}px 'Press Start 2P','Pretendard',sans-serif`;ctx.fillStyle='#ff9f43';
-    ctx.fillText('FLYING ARMOR',W/2,H*.163);
+    ctx.fillText('FLYING ARMOR',W/2,L.subY);
     if(S.mode==='over'){
       ctx.fillStyle='#ffe066';ctx.font=`${Math.max(10,15*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-      ctx.fillText('GAME OVER  '+S.score,W/2,H*.212);
+      ctx.fillText('GAME OVER  '+S.score,W/2,L.overY);
     }
     // ── 랭킹 보드 ──
     const rk=(SRANK&&SRANK.length)?SRANK:rankList();
-    const bx0=W*.12, bw=W*.76, by0=H*.265, rh=34*HI;
+    const b=L.board, rh=b.rh, by0=b.y;
     ctx.strokeStyle='rgba(125,249,255,.35)';ctx.lineWidth=2*HI;
-    rrect(bx0,by0,bw,rh*6+8*HI,10*HI);ctx.stroke();
+    rrect(b.x,by0,b.w,b.h,10*HI);ctx.stroke();
     ctx.fillStyle='#ffe066';ctx.font=`${Math.max(9,13*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.textAlign='left';ctx.fillText('RANKING',bx0+14*HI,by0+24*HI);
+    ctx.textAlign='left';ctx.fillText('RANKING',b.x+14*HI,by0+b.headH*.78);
     ctx.textAlign='right';ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.fillText('BEST '+S.hi,bx0+bw-14*HI,by0+24*HI);
-    ctx.textAlign='center';
+    ctx.fillText('BEST '+S.hi,b.x+b.w-14*HI,by0+b.headH*.78);
     for(let i=0;i<5;i++){
-      const y=by0+(i+1.6)*rh;
+      const y=by0+b.headH+i*rh+rh*.68;
       ctx.strokeStyle='rgba(125,249,255,.12)';ctx.lineWidth=1*HI;
-      ctx.beginPath();ctx.moveTo(bx0+10*HI,y-rh*.68);ctx.lineTo(bx0+bw-10*HI,y-rh*.68);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(b.x+10*HI,y-rh*.58);ctx.lineTo(b.x+b.w-10*HI,y-rh*.58);ctx.stroke();
       const e=rk[i];
       ctx.font=`${Math.max(8,12*HI)}px 'Press Start 2P',monospace`;
       ctx.textAlign='left';ctx.fillStyle=i===0?'#ffe066':'#7df9ff';
-      ctx.fillText((i+1)+'.',bx0+16*HI,y);
+      ctx.fillText((i+1)+'.',b.x+16*HI,y);
       ctx.textAlign='right';ctx.fillStyle=e?'#7df9ff':'rgba(150,190,205,.35)';ctx.font=`${Math.max(8,11*HI)}px 'Pretendard','Press Start 2P',sans-serif`;
-      ctx.fillText(e?(e.n||'아이언맨'):'-',bx0+16*HI+bw*.46,y);
+      ctx.fillText(e?(e.n||'아이언맨'):'-',b.x+16*HI+b.w*.46,y);
       ctx.textAlign='center';ctx.fillStyle=e?'#eaf6ff':'rgba(150,190,205,.35)';ctx.font=`${Math.max(8,12*HI)}px 'Press Start 2P',monospace`;
-      ctx.fillText(e?String(e.s).padStart(7,'0'):'-------',bx0+16*HI+bw*.74,y);
+      ctx.fillText(e?String(e.s).padStart(7,'0'):'-------',b.x+16*HI+b.w*.74,y);
     }
     // ── 내 이름 (누르면 바뀜) ──
-    const nr=nameRect();
+    const nr=L.name;
     ctx.textAlign='center';
     ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.fillText('내 이름 · 눌러서 변경',W/2,nr.y-8*HI);
+    ctx.fillText('내 이름 · 눌러서 변경',W/2,nr.y-10*HI);
     ctx.strokeStyle='rgba(255,224,102,.55)';ctx.lineWidth=2*HI;
     rrect(nr.x,nr.y,nr.w,nr.h,nr.h/2);ctx.stroke();
     ctx.textBaseline='middle';ctx.fillStyle='#ffe066';ctx.font=`${Math.max(9,13*HI)}px 'Pretendard','Press Start 2P',sans-serif`;
     ctx.fillText(S.name||'',W/2,nr.y+nr.h/2);
-    ctx.textBaseline='alphabetic';
     // ── 옵션: 왼손/오른손 ──
-    const o=titleOpt();
-    ctx.textAlign='center';ctx.textAlign='center';
+    const o=L.opt;
     ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.fillText('조이스틱 위치',W/2,o.y-8*HI);
+    ctx.fillText('조이스틱 위치',W/2,o.y-10*HI);
     ctx.strokeStyle='rgba(125,249,255,.5)';ctx.lineWidth=2*HI;
     rrect(o.x,o.y,o.w,o.h,o.h/2);ctx.stroke();
     const half=o.w/2;
     ctx.fillStyle='rgba(125,249,255,.22)';
     if(S.lefty){ctx.beginPath();ctx.arc(o.y+o.h/2,o.y+o.h/2,o.h/2-3*HI,0,6.28);ctx.fill();}
     else {ctx.beginPath();ctx.arc(o.x+o.w-o.h/2,o.y+o.h/2,o.h/2-3*HI,0,6.28);ctx.fill();}
-    ctx.textBaseline='middle';ctx.font=`${Math.max(8,11*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.font=`${Math.max(8,11*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.font=`${Math.max(8,12*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
     ctx.fillStyle=S.lefty?'#7df9ff':'rgba(200,230,240,.45)';ctx.fillText('왼손',o.x+half/2,o.y+o.h/2);
     ctx.fillStyle=!S.lefty?'#7df9ff':'rgba(200,230,240,.45)';ctx.fillText('오른손',o.x+half+half/2,o.y+o.h/2);
-    ctx.textBaseline='alphabetic';
-    // 배치 미리보기: 왼손이면 조이스틱 왼쪽·필살기 오른쪽
-    const pvY=o.y+o.h+26*HI, jx=S.lefty?o.x+o.w*.2:o.x+o.w*.8, kx=S.lefty?o.x+o.w*.8:o.x+o.w*.2;
+    // 배치 미리보기
+    const pvY=L.pv.y, jx=S.lefty?o.x+o.w*.15:o.x+o.w*.85, kx=S.lefty?o.x+o.w*.85:o.x+o.w*.15;
     ctx.strokeStyle='rgba(125,249,255,.65)';ctx.lineWidth=2*HI;
-    ctx.beginPath();ctx.arc(jx,pvY,15*HI,0,6.28);ctx.stroke();
-    ctx.fillStyle='rgba(125,249,255,.55)';ctx.beginPath();ctx.arc(jx,pvY,5*HI,0,6.28);ctx.fill();
-    ctx.fillStyle='rgba(255,224,102,.75)';ctx.beginPath();ctx.arc(kx,pvY,10*HI,0,6.28);ctx.fill();
+    ctx.beginPath();ctx.arc(jx,pvY,L.pv.r,0,6.28);ctx.stroke();
+    ctx.fillStyle='rgba(125,249,255,.55)';ctx.beginPath();ctx.arc(jx,pvY,L.pv.r*.35,0,6.28);ctx.fill();
+    ctx.fillStyle='rgba(255,224,102,.75)';ctx.beginPath();ctx.arc(kx,pvY,L.pv.r*.7,0,6.28);ctx.fill();
+    ctx.textBaseline='alphabetic';
     // ── 시작 ──
-    ctx.fillStyle='#eaf6ff';ctx.font=`${Math.max(9,12*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.font=`${Math.max(9,12*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.fillText(S.mode==='over'?'화면을 눌러 다시':'화면을 눌러 시작',W/2,H*.75);
+    ctx.fillStyle='#eaf6ff';ctx.font=`${Math.max(9,13*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.fillText(S.mode==='over'?'화면을 눌러 다시':'화면을 눌러 시작',W/2,L.startY);
     ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.fillText((S.lefty?'왼쪽':'오른쪽')+' 화면을 끌어서 조종 · 총알은 자동',W/2,H*.80);
-    ctx.fillText('필살·팰콘·스파이더는 게이지가 차면, 인커전 발생은 두 번!',W/2,H*.845);
-    ctx.fillText('황금 아이템으로 레이저 최대 10단계!',W/2,H*.89);
+    ctx.fillText((S.lefty?'왼쪽':'오른쪽')+' 화면을 끌어서 조종 · 총알은 자동',W/2,L.h1);
+    ctx.fillText('필살·팰콘·스파이더는 게이지가 차면, 인커전 발생은 두 번!',W/2,L.h2);
+    ctx.fillText('황금 아이템으로 레이저 최대 10단계!',W/2,L.h3);
   }
 }
 P.x=innerWidth*DPR/2;P.y=innerHeight*DPR*.72;
