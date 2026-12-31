@@ -76,7 +76,8 @@ function openNameBox(){const b=document.getElementById('nameBox'),i=document.get
 function closeNameBox(){document.getElementById('nameBox').classList.remove('on');}
 document.getElementById('nameOk').addEventListener('click',()=>{saveName(document.getElementById('nameIn').value);closeNameBox();});
 document.getElementById('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter'){saveName(e.target.value);closeNameBox();}});
-function toggleLefty(){S.lefty=!S.lefty;try{localStorage.setItem('sky1945_lefty',S.lefty?'1':'0');}catch(e){}}
+let lastLeftyTap=0;
+function toggleLefty(){const now=Date.now();if(now-lastLeftyTap<450)return;lastLeftyTap=now;S.lefty=!S.lefty;try{localStorage.setItem('sky1945_lefty',S.lefty?'1':'0');}catch(e){}}
 function titleOpt(){const w=Math.min(W*.72,300*HI),h=46*HI;return {x:(W-w)/2,y:H*.565,w,h};}
 function inTitleOpt(p){const o=titleOpt();return p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;}
 function saveHi(){try{localStorage.setItem('sky1945_hi',S.hi);}catch(e){}}
@@ -1522,14 +1523,20 @@ function drawUI(){
     ctx.fillStyle=S.lefty?'#7df9ff':'rgba(200,230,240,.45)';ctx.fillText('왼손',o.x+half/2,o.y+o.h/2);
     ctx.fillStyle=!S.lefty?'#7df9ff':'rgba(200,230,240,.45)';ctx.fillText('오른손',o.x+half+half/2,o.y+o.h/2);
     ctx.textBaseline='alphabetic';
+    // 배치 미리보기: 왼손이면 조이스틱 왼쪽·필살기 오른쪽
+    const pvY=o.y+o.h+26*HI, jx=S.lefty?o.x+o.w*.2:o.x+o.w*.8, kx=S.lefty?o.x+o.w*.8:o.x+o.w*.2;
+    ctx.strokeStyle='rgba(125,249,255,.65)';ctx.lineWidth=2*HI;
+    ctx.beginPath();ctx.arc(jx,pvY,15*HI,0,6.28);ctx.stroke();
+    ctx.fillStyle='rgba(125,249,255,.55)';ctx.beginPath();ctx.arc(jx,pvY,5*HI,0,6.28);ctx.fill();
+    ctx.fillStyle='rgba(255,224,102,.75)';ctx.beginPath();ctx.arc(kx,pvY,10*HI,0,6.28);ctx.fill();
     // ── 시작 ──
     ctx.fillStyle='#eaf6ff';ctx.font=`${Math.max(9,12*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
     ctx.font=`${Math.max(9,12*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.fillText(S.mode==='over'?'화면을 눌러 다시':'화면을 눌러 시작',W/2,H*.735);
+    ctx.fillText(S.mode==='over'?'화면을 눌러 다시':'화면을 눌러 시작',W/2,H*.75);
     ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.fillText((S.lefty?'왼쪽':'오른쪽')+' 화면을 끌어서 조종 · 총알은 자동',W/2,H*.79);
-    ctx.fillText('필살·팰콘·스파이더는 게이지가 차면, 인커전 발생은 두 번!',W/2,H*.835);
-    ctx.fillText('황금 아이템으로 레이저 최대 10단계!',W/2,H*.88);
+    ctx.fillText((S.lefty?'왼쪽':'오른쪽')+' 화면을 끌어서 조종 · 총알은 자동',W/2,H*.80);
+    ctx.fillText('필살·팰콘·스파이더는 게이지가 차면, 인커전 발생은 두 번!',W/2,H*.845);
+    ctx.fillText('황금 아이템으로 레이저 최대 10단계!',W/2,H*.89);
   }
 }
 P.x=innerWidth*DPR/2;P.y=innerHeight*DPR*.72;
