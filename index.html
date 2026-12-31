@@ -29,8 +29,16 @@ let W=0,H=0,HI=0; function fit(){ W=cv.width=innerWidth*DPR; H=cv.height=innerHe
 addEventListener('resize',fit); fit();
 
 // ── 상태 ───────────────────────────────────
-const S={mode:'title',t:0,score:0,hi:0,lives:3,stage:1,boss:null,shake:0,spec:0,overAt:0,beam:0,beamX:0,cap:null,hom:[],clear:false,spider:null};
+const S={mode:'title',t:0,score:0,hi:0,lives:3,stage:1,boss:null,shake:0,spec:0,overAt:0,beam:0,beamX:0,cap:null,hom:[],clear:false,spider:null,lefty:false};
 try{S.hi=+(localStorage.getItem('sky1945_hi')||0);}catch(e){}
+try{S.lefty=localStorage.getItem('sky1945_lefty')==='1';}catch(e){}
+// ── 랭킹 (상위 5개, localStorage에 저장 · 밖에서도 고칠 수 있음) ──
+function rankList(){try{const r=JSON.parse(localStorage.getItem('sky1945_rank')||'[]');return Array.isArray(r)?r.slice(0,5):[];}catch(e){return [];}}
+function saveRank(list){try{localStorage.setItem('sky1945_rank',JSON.stringify(list.slice(0,5)));}catch(e){}}
+function addRank(sc){if(!(sc>0))return;const l=rankList();const d=new Date();l.push({s:sc,d:(d.getMonth()+1)+'.'+d.getDate()});l.sort((a,b)=>b.s-a.s);saveRank(l);}
+function toggleLefty(){S.lefty=!S.lefty;try{localStorage.setItem('sky1945_lefty',S.lefty?'1':'0');}catch(e){}}
+function titleOpt(){const w=Math.min(W*.72,300*HI),h=46*HI;return {x:(W-w)/2,y:H*.565,w,h};}
+function inTitleOpt(p){const o=titleOpt();return p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;}
 function saveHi(){try{localStorage.setItem('sky1945_hi',S.hi);}catch(e){}}
 
 // ── 배경 ───────────────────────────────────
@@ -720,15 +728,17 @@ function drawBoss(b){
 // ── 조작계 배치 ─────────────────────────────
 function ctl(){
   const bs=62*HI;
-  // 드래그 영역: 화면 오른쪽 아래 넓은 판. 손가락을 대고 끌면 그 자리에 조이스틱이 생긴다.
-  const cx=W-bs*1.75, cy=H-bs*2.1;
+  // 왼손잡이 모드면 조이스틱은 왼쪽, 버튼들은 오른쪽으로 좌우 반전된다
+  const L=!!S.lefty;
+  const cx=L?bs*1.75:W-bs*1.75, cy=H-bs*2.1;
+  const bx=L?W-bs*1.65:bs*1.65;
   return {
     bs, cx, cy,
-    pad:{x0:W*0.42,y0:H*0.38,x1:W,y1:H},
-    sp:{x:bs*1.65,y:H-bs*1.85,r:bs*1.0},
-    sp2:{x:bs*1.65,y:H-bs*3.75,r:bs*0.72},
-    sp3:{x:bs*1.65,y:H-bs*5.35,r:bs*0.72},
-    sp4:{x:bs*1.65,y:H-bs*6.95,r:bs*0.72}
+    pad:L?{x0:0,y0:H*0.38,x1:W*0.58,y1:H}:{x0:W*0.42,y0:H*0.38,x1:W,y1:H},
+    sp:{x:bx,y:H-bs*1.85,r:bs*1.0},
+    sp2:{x:bx,y:H-bs*3.75,r:bs*0.72},
+    sp3:{x:bx,y:H-bs*5.35,r:bs*0.72},
+    sp4:{x:bx,y:H-bs*6.95,r:bs*0.72}
   };
 }
 function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
@@ -870,7 +880,10 @@ function updateStick(){
 let padPos=null;
 cv.addEventListener('touchstart',e=>{
   e.preventDefault();
-  if(S.mode!=='play'||S.clear){ if(S.mode==='title'||S.clear||(S.mode==='over'&&S.t-S.overAt>40))start(); return; }
+  if(S.mode!=='play'||S.clear){
+    if(S.mode==='title'&&e.changedTouches.length&&inTitleOpt(toDev(e.changedTouches[0]))){toggleLefty();return;}
+    if(S.mode==='title'||S.clear||(S.mode==='over'&&S.t-S.overAt>40))start(); return;
+  }
   for(const t of e.changedTouches){
     const p=toDev(t), h=hitCtl(p);
     if(h){ touches.set(t.identifier,h); if(h==='pad'){padStart=p;padPos=p;} if(h==='sp')spHeld=true; }
@@ -904,8 +917,12 @@ cv.addEventListener('touchcancel',e=>{
 },{passive:false});
 // 마우스/키보드
 cv.addEventListener('mousedown',e=>{
-  if(S.mode!=='play'||S.clear){ if(S.mode==='title'||S.clear||(S.mode==='over'&&S.t-S.overAt>40))start(); return; }
-  const p=toDev(e), h=hitCtl(p);
+  const p0=toDev(e);
+  if(S.mode!=='play'||S.clear){
+    if(S.mode==='title'&&inTitleOpt(p0)){toggleLefty();return;}
+    if(S.mode==='title'||S.clear||(S.mode==='over'&&S.t-S.overAt>40))start(); return;
+  }
+  const p=p0, h=hitCtl(p);
   if(h==='sp'){spHeld=true;trySpecial();}
   if(h==='sp2'){tryCaptain();}
   if(h==='sp3'){tryEarth();}
@@ -1367,7 +1384,7 @@ function step(){
   // 플레이어
   if(P.inv>0&&Math.floor(S.t/4)%2===0){}
   else drawShip(P.x,P.y,HI*1.05);
-  if(S.lives<=0){S.mode='over';S.overAt=S.t;S.beamEnd=0;S.mates=[];S.earthShot=null;if(S.score>S.hi){S.hi=S.score;saveHi();}}
+  if(S.lives<=0){S.mode='over';S.overAt=S.t;S.beamEnd=0;S.mates=[];S.earthShot=null;if(S.score>S.hi){S.hi=S.score;saveHi();}addRank(S.score);}
 }
 function hitPlayer(){P.inv=90;S.lives--;P.lv=Math.max(1,P.lv-1);boom(P.x,P.y,18,'#7df9ff','#ff5470');S.shake=5*HI;}
 
@@ -1407,21 +1424,63 @@ function drawUI(){
     ctx.textAlign='left';
   }
   if(S.mode==='title'||S.mode==='over'){
-    ctx.fillStyle='rgba(0,0,0,.58)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(0,0,0,.62)';ctx.fillRect(0,0,W,H);
     ctx.textAlign='center';ctx.shadowColor='#7df9ff';ctx.shadowBlur=18*HI;
-    ctx.fillStyle='#7df9ff';ctx.font=`${Math.max(26,44*HI)}px 'Press Start 2P',monospace`;
-    ctx.fillText('아이언맨 vs 중국 드론',W/2,H*.33);
-    ctx.shadowBlur=0;ctx.font=`${Math.max(10,16*HI)}px 'Press Start 2P','Pretendard',sans-serif`;ctx.fillStyle='#ff9f43';
-    ctx.fillText('FLYING ARMOR',W/2,H*.385);
-    ctx.font=`${Math.max(9,12*HI)}px 'Press Start 2P',monospace`;
-    ctx.fillStyle='#ffe066';
-    if(S.mode==='over'){ctx.fillText('GAME OVER',W/2,H*.44);ctx.fillText('SCORE '+S.score,W/2,H*.49);}
-    ctx.fillStyle='#eaf6ff';
-    ctx.fillText(S.mode==='over'?'화면을 눌러 다시':'화면을 눌러 시작',W/2,H*.56);
+    ctx.fillStyle='#7df9ff';ctx.font=`${Math.max(20,36*HI)}px 'Press Start 2P',monospace`;
+    ctx.fillText('아이언맨 vs 중국 드론',W/2,H*.125);
+    ctx.shadowBlur=0;ctx.font=`${Math.max(9,13*HI)}px 'Press Start 2P','Pretendard',sans-serif`;ctx.fillStyle='#ff9f43';
+    ctx.fillText('FLYING ARMOR',W/2,H*.163);
+    if(S.mode==='over'){
+      ctx.fillStyle='#ffe066';ctx.font=`${Math.max(10,15*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+      ctx.fillText('GAME OVER  '+S.score,W/2,H*.212);
+    }
+    // ── 랭킹 보드 ──
+    const rk=rankList();
+    const bx0=W*.12, bw=W*.76, by0=H*.265, rh=34*HI;
+    ctx.strokeStyle='rgba(125,249,255,.35)';ctx.lineWidth=2*HI;
+    rrect(bx0,by0,bw,rh*6+8*HI,10*HI);ctx.stroke();
+    ctx.fillStyle='#ffe066';ctx.font=`${Math.max(9,13*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.textAlign='left';ctx.fillText('RANKING',bx0+14*HI,by0+24*HI);
+    ctx.textAlign='right';ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.fillText('BEST '+S.hi,bx0+bw-14*HI,by0+24*HI);
+    ctx.textAlign='center';
+    for(let i=0;i<5;i++){
+      const y=by0+(i+1.6)*rh;
+      ctx.strokeStyle='rgba(125,249,255,.12)';ctx.lineWidth=1*HI;
+      ctx.beginPath();ctx.moveTo(bx0+10*HI,y-rh*.68);ctx.lineTo(bx0+bw-10*HI,y-rh*.68);ctx.stroke();
+      const e=rk[i];
+      ctx.font=`${Math.max(8,12*HI)}px 'Press Start 2P',monospace`;
+      ctx.textAlign='left';ctx.fillStyle=i===0?'#ffe066':'#7df9ff';
+      ctx.fillText((i+1)+'.',bx0+16*HI,y);
+      ctx.textAlign='center';ctx.fillStyle=e?'#eaf6ff':'rgba(150,190,205,.35)';
+      ctx.fillText(e?String(e.s).padStart(7,'0'):'-------',W/2+8*HI,y);
+      ctx.textAlign='right';ctx.fillStyle='rgba(143,217,232,.7)';ctx.font=`${Math.max(7,10*HI)}px 'Pretendard',sans-serif`;
+      ctx.fillText(e?(e.d||''):'',bx0+bw-14*HI,y);
+    }
+    // ── 옵션: 왼손/오른손 ──
+    const o=titleOpt();
+    ctx.textAlign='center';
     ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-    ctx.fillText('오른쪽 화면을 끌어서 조종 · 총알은 자동',W/2,H*.63);
-    ctx.fillText('왼쪽 버튼들: 필살·팰콘·스파이더는 게이지가 차면, 인커전 발생은 두 번!',W/2,H*.675);
-    ctx.fillText('황금 아이템으로 레이저 최대 10단계!',W/2,H*.72);
+    ctx.fillText('조이스틱 위치',W/2,o.y-8*HI);
+    ctx.strokeStyle='rgba(125,249,255,.5)';ctx.lineWidth=2*HI;
+    rrect(o.x,o.y,o.w,o.h,o.h/2);ctx.stroke();
+    const half=o.w/2;
+    ctx.fillStyle='rgba(125,249,255,.22)';
+    if(S.lefty){ctx.beginPath();ctx.arc(o.y+o.h/2,o.y+o.h/2,o.h/2-3*HI,0,6.28);ctx.fill();}
+    else {ctx.beginPath();ctx.arc(o.x+o.w-o.h/2,o.y+o.h/2,o.h/2-3*HI,0,6.28);ctx.fill();}
+    ctx.textBaseline='middle';ctx.font=`${Math.max(8,11*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.font=`${Math.max(8,11*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.fillStyle=S.lefty?'#7df9ff':'rgba(200,230,240,.45)';ctx.fillText('왼손',o.x+half/2,o.y+o.h/2);
+    ctx.fillStyle=!S.lefty?'#7df9ff':'rgba(200,230,240,.45)';ctx.fillText('오른손',o.x+half+half/2,o.y+o.h/2);
+    ctx.textBaseline='alphabetic';
+    // ── 시작 ──
+    ctx.fillStyle='#eaf6ff';ctx.font=`${Math.max(9,12*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.font=`${Math.max(9,12*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.fillText(S.mode==='over'?'화면을 눌러 다시':'화면을 눌러 시작',W/2,H*.735);
+    ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
+    ctx.fillText((S.lefty?'왼쪽':'오른쪽')+' 화면을 끌어서 조종 · 총알은 자동',W/2,H*.79);
+    ctx.fillText('필살·팰콘·스파이더는 게이지가 차면, 인커전 발생은 두 번!',W/2,H*.835);
+    ctx.fillText('황금 아이템으로 레이저 최대 10단계!',W/2,H*.88);
   }
 }
 P.x=innerWidth*DPR/2;P.y=innerHeight*DPR*.72;
