@@ -700,7 +700,7 @@ function drawCtl(){
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle=ready3?'#dff6ff':'rgba(234,246,255,.35)';
   ctx.font=`${Math.max(8,11*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-  ctx.fillText('지구',s3.x,s3.y-6*HI);
+  ctx.fillText('인베이전',s3.x,s3.y-6*HI);
   ctx.font=`${Math.max(7,9*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
   ctx.fillStyle=ready3?'#fff6c9':'rgba(255,200,150,.35)';
   ctx.fillText(ready3?'GO!':'x'+Math.max(0,P.sp3),s3.x,s3.y+10*HI);
@@ -1241,7 +1241,7 @@ function drawUI(){
     ctx.fillText(S.mode==='over'?'화면을 눌러 다시':'화면을 눌러 시작',W/2,H*.56);
     ctx.fillStyle='#8fd9e8';ctx.font=`${Math.max(8,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
     ctx.fillText('오른쪽 화면을 끌어서 조종 · 총알은 자동',W/2,H*.63);
-    ctx.fillText('왼쪽 필살 버튼 2개는 게이지가 차면, 지구는 한 판에 두 번!',W/2,H*.675);
+    ctx.fillText('왼쪽 필살 버튼 2개는 게이지가 차면, 인베이전 발생은 한 판에 두 번!',W/2,H*.675);
     ctx.fillText('황금 아이템으로 레이저 최대 10단계!',W/2,H*.72);
   }
 }
