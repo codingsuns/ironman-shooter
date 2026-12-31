@@ -556,7 +556,7 @@ function drawCtl(){
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle=full?'#ffe6c2':'rgba(234,246,255,.78)';
   ctx.font=`${Math.max(8,11*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
-  ctx.fillText('캡틴',s2.x,s2.y-5*HI);
+  ctx.fillText('팰콘',s2.x,s2.y-5*HI);
   ctx.font=`${Math.max(7,10*HI)}px 'Press Start 2P','Pretendard',sans-serif`;
   ctx.fillStyle=full?'#fff0d6':'rgba(125,249,255,.65)';
   ctx.fillText(full?'GO!':'미사일',s2.x,s2.y+11*HI);
@@ -659,46 +659,64 @@ function beamXs(){
   return xs;
 }
 
-// ── 필살기 2: 날개 달린 캡틴이 와서 유도 미사일 5발 ──
+// ── 필살기 2: 팰콘 2마리가 양쪽에서 나타나 유도 미사일을 쏟아냄 ──
 function tryCaptain(){
   if(S.mode!=='play'||P.sp<100)return;
-  P.sp=0;S.spec=45;S.shake=18*HI;
-  S.cap={t:0,x:-50*HI,y:H*0.32,shots:0,out:false};
+  P.sp=0;S.spec=45;S.shake=22*HI;
+  const ty=Math.max(H*0.26,Math.min(H*0.46,P.y-H*0.16));
+  S.cap=[
+    {t:0,x:-70*HI,y:H*0.44,dir:1,tx:W*0.14,ty:ty,shots:0,out:false,phase:0},
+    {t:0,x:W+70*HI,y:H*0.44,dir:-1,tx:W*0.86,ty:ty+8*HI,shots:0,out:false,phase:4}
+  ];
   eB.forEach(b=>boom(b.x,b.y,2,'#7df9ff','#ffe066'));eB=[];
-  for(let i=0;i<26;i++)parts.push({x:0,y:H*0.32,vx:(2+Math.random()*8)*HI,vy:(Math.random()-.5)*7*HI,l:24+Math.random()*16,c:Math.random()<.5?'#ffffff':'#7df9ff'});
+  for(let i=0;i<18;i++){
+    parts.push({x:0,y:H*0.4,vx:(4+Math.random()*9)*HI,vy:(Math.random()-.5)*7*HI,l:22+Math.random()*16,c:Math.random()<.5?'#ffb347':'#ffffff'});
+    parts.push({x:W,y:H*0.4,vx:-(4+Math.random()*9)*HI,vy:(Math.random()-.5)*7*HI,l:22+Math.random()*16,c:Math.random()<.5?'#ffb347':'#ffffff'});
+  }
 }
-function drawCaptain(x,y,s){
+function drawFalcon(x,y,s){
   ctx.save();ctx.translate(x,y);ctx.scale(s,s);
-  const flap=Math.sin(S.t*.4)*.35;
-  // 날개
+  const t=S.t, spread=1+Math.sin(t*.35)*.07;
+  // 엔진 화염
+  ctx.fillStyle='rgba(255,170,60,.85)';
+  ctx.beginPath();ctx.moveTo(-5,22);ctx.lineTo(5,22);ctx.lineTo(0,24+14+Math.random()*10);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(-12,16);ctx.lineTo(-7,16);ctx.lineTo(-9.5,30+Math.random()*8);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(12,16);ctx.lineTo(7,16);ctx.lineTo(9.5,30+Math.random()*8);ctx.closePath();ctx.fill();
+  // 금속 날개(좌우)
   for(const d of [-1,1]){
-    ctx.save();ctx.scale(d,1);ctx.rotate(-flap);
-    ctx.fillStyle='#ffffff';
-    ctx.beginPath();ctx.moveTo(3,-6);ctx.quadraticCurveTo(20,-30,43,-24);ctx.quadraticCurveTo(34,-14,33,-4);ctx.quadraticCurveTo(22,-8,4,4);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='#9fb8d8';ctx.lineWidth=1.2;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(9,-4);ctx.lineTo(28,-15);ctx.moveTo(9,0);ctx.lineTo(24,-6);
-    ctx.strokeStyle='rgba(110,140,180,.7)';ctx.lineWidth=1;ctx.stroke();
+    ctx.save();ctx.scale(d,1);
+    const wg=ctx.createLinearGradient(4,0,56,0);
+    wg.addColorStop(0,'#222c37');wg.addColorStop(.55,'#51627a');wg.addColorStop(1,'#1b232c');
+    ctx.fillStyle=wg;
+    ctx.beginPath();ctx.moveTo(4,10);ctx.lineTo(20,-8);ctx.lineTo(54*spread,-24);ctx.lineTo(47,-6);ctx.lineTo(45,10);ctx.lineTo(20,14);ctx.closePath();ctx.fill();
+    // 깃털 판
+    ctx.strokeStyle='rgba(165,195,225,.5)';ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(16,4);ctx.lineTo(44,-15);ctx.moveTo(13,9);ctx.lineTo(41,-7);ctx.moveTo(10,12);ctx.lineTo(33,1);ctx.stroke();
+    // 붉은 줄무늬
+    ctx.fillStyle='#d8362f';
+    ctx.beginPath();ctx.moveTo(28,-11);ctx.lineTo(52,-23);ctx.lineTo(50,-15);ctx.lineTo(29,-4);ctx.closePath();ctx.fill();
+    // 날개 끝 발톱
+    ctx.fillStyle='#c8d6e4';
+    ctx.beginPath();ctx.moveTo(54*spread,-24);ctx.lineTo(61*spread,-29);ctx.lineTo(55*spread,-17);ctx.closePath();ctx.fill();
     ctx.restore();
   }
-  // 다리(빨간 부츠)
-  ctx.fillStyle='#c6281c';ctx.fillRect(-7.5,10,6,12);ctx.fillRect(1.5,10,6,12);
-  // 몸통(파란 슈트) + 가슴 별
-  ctx.fillStyle='#1b46b8';ctx.beginPath();ctx.moveTo(-9,-8);ctx.lineTo(9,-8);ctx.lineTo(7,12);ctx.lineTo(-7,12);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#ffffff';star(0,-2,3.4);
-  // 허리 줄
-  ctx.fillStyle='#e04a3a';ctx.fillRect(-8,7,16,2.4);
-  // 팔
-  ctx.fillStyle='#1b46b8';ctx.fillRect(-15,-7,5.5,13);ctx.fillRect(9.5,-7,5.5,13);
-  // 방패(별 무늬)
-  ctx.beginPath();ctx.arc(-17,5,8.5,0,6.28);ctx.fillStyle='#c6281c';ctx.fill();
-  ctx.beginPath();ctx.arc(-17,5,5.6,0,6.28);ctx.fillStyle='#ffffff';ctx.fill();
-  ctx.beginPath();ctx.arc(-17,5,3.4,0,6.28);ctx.fillStyle='#1b46b8';ctx.fill();
-  ctx.fillStyle='#ffffff';star(-17,5,2.2);
-  // 머리(빨간 헬멧 + 얼굴 + A)
-  ctx.beginPath();ctx.arc(0,-16,7.6,0,6.28);ctx.fillStyle='#c6281c';ctx.fill();
-  ctx.fillStyle='#ffd9a0';ctx.fillRect(-3.8,-14,7.6,4.6);
-  ctx.fillStyle='#ffffff';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText('A',0,-17.5);
-  ctx.textAlign='left';
+  // 몸통(검은 전투복)
+  ctx.fillStyle='#1b2733';
+  ctx.beginPath();ctx.moveTo(-10,2);ctx.lineTo(-7,-12);ctx.lineTo(0,-16);ctx.lineTo(7,-12);ctx.lineTo(10,2);ctx.lineTo(7,20);ctx.lineTo(0,26);ctx.lineTo(-7,20);ctx.closePath();ctx.fill();
+  // 가슴 금빛 별
+  ctx.fillStyle='#ffd166';star(0,4,3.6);
+  // 어깨 패드(붉은색)
+  ctx.fillStyle='#c63a2f';
+  ctx.beginPath();ctx.ellipse(-9,-2,3.8,4.8,0,0,6.28);ctx.fill();
+  ctx.beginPath();ctx.ellipse(9,-2,3.8,4.8,0,0,6.28);ctx.fill();
+  // 헬멧 + 청록 고글
+  ctx.beginPath();ctx.arc(0,-20,7.6,0,6.28);ctx.fillStyle='#111a22';ctx.fill();
+  ctx.fillStyle='#7df9ff';ctx.shadowColor='#7df9ff';ctx.shadowBlur=9;
+  ctx.beginPath();ctx.moveTo(-5.6,-20);ctx.lineTo(-1.2,-18.4);ctx.lineTo(-1.2,-21.4);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(5.6,-20);ctx.lineTo(1.2,-18.4);ctx.lineTo(1.2,-21.4);ctx.closePath();ctx.fill();
+  ctx.shadowBlur=0;
+  // 헬멧 붉은 술
+  ctx.fillStyle='#d8362f';ctx.fillRect(-1.8,-28.4,3.6,3.6);
   ctx.restore();
 }
 function drawHom(h){
@@ -716,7 +734,7 @@ function updateHom(){
     let tgt=null,bd=1e9;
     for(const f of foes){const d=Math.hypot(f.x-h.x,f.y-h.y);if(d<bd){bd=d;tgt=f;}}
     if(S.boss){const d=Math.hypot(S.boss.x-h.x,S.boss.y-h.y);if(d<bd){bd=d;tgt=S.boss;}}
-    const spd=8*HI;
+    const spd=8.5*HI;
     if(tgt){
       const desired=Math.atan2(tgt.y-h.y,tgt.x-h.x);
       let cur=Math.atan2(h.vy,h.vx), diff=desired-cur;
@@ -728,7 +746,7 @@ function updateHom(){
     h.x+=h.vx;h.y+=h.vy;
     drawHom(h);
     if(tgt){
-      const hit = tgt===S.boss ? (Math.abs(h.x-tgt.x)<80*HI&&Math.abs(h.y-tgt.y)<40*HI)
+      const hit = tgt===S.boss ? (Math.abs(h.x-tgt.x)<(tgt.final?125*HI:80*HI)&&Math.abs(h.y-tgt.y)<(tgt.final?95*HI:40*HI))
                                : (Math.abs(h.x-tgt.x)<tgt.w/2&&Math.abs(h.y-tgt.y)<tgt.h/2);
       if(hit){
         boom(h.x,h.y,16,'#ffe066','#ff8c3c');S.shake=8*HI;
@@ -740,28 +758,33 @@ function updateHom(){
         return false;
       }
     }
-    return h.t<240 && h.x>-50*HI && h.x<W+50*HI && h.y>-50*HI && h.y<H+50*HI;
+    return h.t<260 && h.x>-50*HI && h.x<W+50*HI && h.y>-50*HI && h.y<H+50*HI;
   });
 }
 function updateCaptain(){
-  const c=S.cap; if(!c)return;
-  c.t++;
-  const tx=W*0.24, ty=Math.max(H*0.25,Math.min(H*0.45,P.y-H*0.14));
-  if(c.t<40){ c.x+=(tx-c.x)*0.12; c.y+=(ty-c.y)*0.12; }
-  else if(!c.out){
-    c.x+=(tx-c.x)*0.1; c.y=ty+Math.sin(c.t*.1)*6*HI;
-    if(c.shots<5&&c.t%14===0){
-      c.shots++;
-      const dx=P.x-c.x, dy=P.y-c.y, d=Math.hypot(dx,dy)||1;
-      S.hom.push({x:c.x+8*HI,y:c.y,vx:dx/d*6*HI,vy:dy/d*6*HI,t:0});
-      S.shake=4*HI; boom(c.x+8*HI,c.y,7,'#ffe066','#ffffff');
+  if(!S.cap)return;
+  S.cap=S.cap.filter(c=>{
+    c.t++;
+    if(c.t<34){ c.x+=(c.tx-c.x)*0.14; c.y+=(c.ty-c.y)*0.14; }
+    else if(!c.out){
+      c.x=Math.max(24*HI,Math.min(W-24*HI,c.tx+Math.sin(c.t*.09)*8*HI*c.dir));
+      c.y=c.ty+Math.sin(c.t*.14)*5*HI;
+      if(c.shots<8&&(c.t-34)%9===c.phase){
+        c.shots++;
+        const dx=P.x-c.x, dy=P.y-c.y, d=Math.hypot(dx,dy)||1;
+        const sx=c.x, sy=c.y+12*HI;
+        S.hom.push({x:sx,y:sy,vx:dx/d*7*HI,vy:dy/d*7*HI,t:0});
+        S.shake=3*HI; boom(sx,sy,7,'#ffb347','#ffffff');
+      }
+      if(c.shots>=8&&c.t>34+8*9+16) c.out=true;
+    } else {
+      c.y-=13*HI; c.x+=c.dir*2*HI;
+      if(c.y<-90*HI)return false;
     }
-    if(c.shots>=5&&c.t>40+5*14+20) c.out=true;
-  } else {
-    c.x+=11*HI; c.y-=4*HI;
-    if(c.x>W+70*HI){S.cap=null;return;}
-  }
-  drawCaptain(c.x,c.y,HI*1.0);
+    drawFalcon(c.x,c.y,HI*1.05);
+    return true;
+  });
+  if(S.cap.length===0)S.cap=null;
 }
 
 // ── 루프 ───────────────────────────────────
